@@ -168,8 +168,10 @@ const Game = {
     if (!Game.inBounds(nr, nl)) {
       const free = dirs.filter(d => Game.inBounds(car.row + D[d][0], car.lane + D[d][1]));
       if (dirs.length > 1 && free.length === 1) { await Game.step(car, free); return; }   // скользим вдоль стены
+      if (car.isPlayer) Sfx.play('playerWobble');
       await Game.wiggle(car); return;
     }
+    if (car.isPlayer) Sfx.play(dirs.includes('F') ? 'playerForward' : dirs.includes('B') ? 'playerBack' : 'playerTurn');   // и при таране
     const other = Game.carAt(nr, nl);
     if (other) { await Game.collide(car, other); return; }
     car.row = nr; car.lane = nl;
@@ -184,6 +186,7 @@ const Game = {
   // Противоположные направления (рывок и тормоз, влево и вправо): машина остаётся на месте и дёргается
   // в обе стороны. Если там стоит противник, она с ним сталкивается, если стена, упирается.
   async jerk(car, d1, d2) {
+    if (car.isPlayer) Sfx.play('playerWobble');
     for (const d of [d1, d2]) {
       if (!car.alive) break;
       const [dr, dl] = Game.DIRS[d], nr = car.row + dr, nl = car.lane + dl;
@@ -215,6 +218,7 @@ const Game = {
 
     Fx.burst(new THREE.Vector3(Game.cellX(a.lane) + dx * R.HIT_AT, FX.HIT_HEIGHT, Game.cellZ(a.row) + dz * R.HIT_AT), FX.BURST_RAM);
     Fx.shake = FX.SHAKE_RAM;
+    Sfx.play('crash');
     a.hazardT = b.hazardT = T.HAZARD_RAM;                         // аварийка у обоих
     a.hp -= CONFIG.RULES.RAM_DAMAGE_SELF; b.hp -= CONFIG.RULES.RAM_DAMAGE_TARGET;
     Markers.drawHp(a); Markers.drawHp(b);
@@ -240,6 +244,7 @@ const Game = {
     const side = car.lane === 0 ? -1 : car.lane === CONFIG.TRACK.LANES - 1 ? 1 : (Math.random() < 0.5 ? -1 : 1);
     const x0 = car.holder.position.x, z0 = car.holder.position.z;
     Fx.burst(new THREE.Vector3(x0, 1, z0), FX.BURST_KNOCKOUT); Fx.shake = FX.SHAKE_KNOCKOUT;
+    Sfx.play('knockout');
     Game.state.log = car.isPlayer ? 'You are out!' : 'A rival flew off the track!';
     await Tween.run(CONFIG.TIMING.KNOCKOUT, k => {
       car.holder.position.set(x0 + side * K.SIDE * k, K.LIFT + K.HEIGHT * Math.sin(k * Math.PI) * (1 - k * K.HEIGHT_DECAY), z0 + K.FORWARD * k * k);
@@ -252,6 +257,7 @@ const Game = {
   async escape(car) {
     car.alive = false; car.escaped = true; car.intent.visible = false; car.hpUi.sprite.visible = false;
     Game.state.log = 'A rival broke away!';
+    Sfx.play('enemyForward');
     const z0 = car.holder.position.z;
     await Tween.run(CONFIG.TIMING.ESCAPE, k => { car.holder.position.z = z0 - CONFIG.ANIM.ESCAPE.DIST * k; }, Util.easeIn);
     car.holder.visible = false;
@@ -260,9 +266,10 @@ const Game = {
   // Ход противников: сначала все свободные перемещения одновременно, затем тараны по очереди.
   // Своих противник не таранит: если в клетке плана оказался другой противник, он стоит на месте.
   // Таранить может только совсем случайный план (car.wild, ручка сложности AI.RANDOM_CHANCE).
+  // Звук: один на каждый вид движения (вперёд, вбок, назад), сколько бы противников так ни ехало.
   async enemiesTurn() {
     const T = CONFIG.TIMING, S = Game.state;
-    const anims = [], rams = [];
+    const anims = [], rams = [], sounds = new Set();
     S.reveal = false;                       // намерения показываются до хода врагов, на следующий их ход надо открывать заново
     for (const c of S.cars) {
       if (c.isPlayer || !c.alive) continue;
@@ -272,17 +279,19 @@ const Game = {
       const [dr, dl] = Game.DIRS[c.plan], nr = c.row + dr, nl = c.lane + dl;
       if (!Game.inBounds(nr, nl)) { anims.push(Game.wiggle(c)); continue; }
       if (Game.carAt(nr, nl)) { rams.push(c); continue; }
+      sounds.add(c.plan === 'F' ? 'enemyForward' : c.plan === 'B' ? 'enemyBack' : 'enemyTurn');
       c.row = nr; c.lane = nl;
       anims.push(Game.moveTo(c, T.MOVE));
       if (c.plan === 'L' || c.plan === 'R') anims.push(Game.lean(c, c.plan));
     }
+    for (const s of sounds) Sfx.play(s);
     await Promise.all(anims);
     for (const c of rams) {
       if (!c.alive) continue;
       const [dr, dl] = Game.DIRS[c.plan], other = Game.carAt(c.row + dr, c.lane + dl);
       if (other && !other.isPlayer && !c.wild) continue;                 // свой: ждёт
       if (other) await Game.collide(c, other);
-      else { c.row += dr; c.lane += dl; await Game.moveTo(c, T.MOVE); }   // цель успела уехать
+      else { Sfx.play(c.plan === 'F' ? 'enemyForward' : c.plan === 'B' ? 'enemyBack' : 'enemyTurn'); c.row += dr; c.lane += dl; await Game.moveTo(c, T.MOVE); }   // цель успела уехать
     }
     S.turn++;
     Game.planEnemies();
@@ -334,6 +343,7 @@ const Game = {
     S.over = reason; S.reveal = false;
     Game.queue.length = 0;
     Game.showIntents();
+    Sfx.play(reason === 'win' ? 'win' : 'lose');
     const place = Results.record(S.level, reason === 'win', turns, Math.max(0, p.hp), p.maxHp);
     Hud.showOver(reason, { turns, place, level: S.level });
   },

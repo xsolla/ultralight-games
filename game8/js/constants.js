@@ -133,6 +133,41 @@ const CONFIG = {
     VOLUME: 0.55, FADE: 1.2,
   },
 
+  // ---- Звуковые эффекты (sfx.js) -------------------------------------------------
+  // Звучат в состояниях кнопки звука "on" и "musicoff". Каждый звук это список вариантов (файлы в DIR),
+  // при каждом проигрывании берётся случайный, но не тот же, что в прошлый раз. VOLUME общая громкость,
+  // у звука своя (vol, множитель). gap: секунды, раньше которых тот же звук не повторяется (ведение
+  // кристалла даёт много обменов подряд). POOL сколько копий одного файла могут звучать одновременно.
+  SFX: {
+    DIR: 'assets/sfx/',
+    VOLUME: 0.7,
+    POOL: 3,
+    SOUNDS: {
+      // интерфейс: любая кнопка (наведение мышью и нажатие) и кристаллы над названием
+      uiClick:       { files: ['ui_click.mp3'], vol: 0.8 },
+      uiHover:       { files: ['ui_mouseover.mp3'], vol: 0.45, gap: 0.05 },
+      // поле match-3
+      tileSwap:      { files: ['tiles_echange_places_v1.mp3', 'tiles_echange_places_v2.mp3', 'tiles_echange_places_v3.mp3', 'tiles_echange_places_v4.mp3'], vol: 0.6, gap: 0.04 },
+      tileExplode:   { files: ['tiles_expode_v1.mp3', 'tiles_expode_v2.mp3', 'tiles_expode_v3.mp3', 'tiles_expode_v4.mp3', 'tiles_expode_v5.mp3', 'tiles_expode_v6.mp3'], vol: 0.8 },
+      tileFill:      { files: ['cascade_tile_gets_filled_v1.mp3', 'cascade_tile_gets_filled_v2.mp3', 'cascade_tile_gets_filled_v3.mp3', 'cascade_tile_gets_filled_v4.mp3'], vol: 0.6 },
+      reveal:        { files: ['reveal_two_tiles_v1.mp3', 'reveal_two_tiles_v2.mp3', 'reveal_two_tiles_v3.mp3'], vol: 0.8 },
+      // машина игрока
+      playerForward: { files: ['engine_roar_player_forward.mp3'], vol: 0.9 },
+      playerTurn:    { files: ['engine_roar_player_turn.mp3'], vol: 0.9 },
+      playerBack:    { files: ['breaks_player_back.mp3'], vol: 0.9 },
+      playerWobble:  { files: ['engine_breakes_player_wobble.mp3'], vol: 0.9 },   // упёрся в стену, дёргание на месте
+      // противники: один звук на вид движения за ход, сколько бы их ни ехало
+      enemyForward:  { files: ['engine_roar_enemy_forward_v1.mp3', 'engine_roar_enemy_forward_v2.mp3', 'engine_roar_enemy_forward_v3.mp3'], vol: 0.55 },
+      enemyTurn:     { files: ['engine_roar_enemy_turn_v1.mp3', 'engine_roar_enemy_turn_v2.mp3', 'engine_roar_enemy_turn_v3.mp3'], vol: 0.55 },
+      enemyBack:     { files: ['breakes_enemy_back_v1.mp3', 'breakes_enemy_back_v2.mp3', 'breakes_enemy_back_v3.mp3'], vol: 0.55 },
+      // столкновения, вылеты, итог партии
+      crash:         { files: ['two_cars_crash_v1.mp3', 'two_cars_crash_v2.mp3', 'two_cars_crash_v3.mp3'], vol: 1 },
+      knockout:      { files: ['car_flies_away_v1.mp3', 'car_flies_away_v2.mp3'], vol: 1 },
+      win:           { files: ['you_won.mp3'], vol: 1 },
+      lose:          { files: ['you_lost.mp3'], vol: 1 },
+    },
+  },
+
   // ---- Поле match-3 -----------------------------------------------------------
   // Ход как в Puzzle & Dragons: взять кристалл и вести его по полю (DRAG). Каждый кристалл на пути меняется с
   // ним местами. Отпустил или кончилось время: линии из MIN_MATCH и более кристаллов одного цвета по

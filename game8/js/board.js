@@ -140,6 +140,7 @@ const Board = {
     Match3.swap(Board.tiles, t.r, t.c, r, c);
     other.r = t.r; other.c = t.c; t.r = r; t.c = c;
     Board.glide(other, CONFIG.MATCH3.DRAG.SWAP);
+    Sfx.play('tileSwap');
     if (d.moved) return;
     d.moved = true;
     Tween.run(CONFIG.MATCH3.DRAG.TIME, k => { d.left = 1 - k; }, Util.linear).then(() => { if (Board.drag === d) Board.drop(); });
@@ -229,12 +230,13 @@ const Board = {
 
   async clearAnim(cells) {
     const list = cells.map(([r, c]) => Board.tiles[r][c]);
+    Sfx.play('tileExplode');
     await Tween.run(CONFIG.MATCH3.CLEAR, k => { for (const t of list) { t.s = 1 - k; t.a = 1 - k; } }, Util.easeIn);
     for (const [r, c] of cells) Board.tiles[r][c] = null;
   },
 
-  // Кристаллы над пустотами падают вниз, сверху по тем же колонкам падают новые
-  refill() {
+  // Кристаллы над пустотами падают вниз, сверху по тем же колонкам падают новые. Звук, когда все легли.
+  async refill() {
     const falls = [];
     for (let c = 0; c < Board.cols; c++) {
       let write = Board.rows - 1;
@@ -251,10 +253,11 @@ const Board = {
       }
     }
     const M = CONFIG.MATCH3;
-    return Promise.all(falls.map(t => {
+    await Promise.all(falls.map(t => {
       const y0 = t.y, y1 = Board.cellY(t.r), dist = (y1 - y0) / Board.ch;
       return Tween.run(M.FALL_BASE + M.FALL_PER_CELL * dist, k => { t.y = y0 + (y1 - y0) * k; }, Util.easeIn);
     }));
+    if (falls.length) Sfx.play('tileFill');
   },
 
   // ---- отрисовка ----

@@ -127,6 +127,7 @@ const BoardFx = {
       return { type, sprite, soft, R, x0, y0, x1, y1, x: x0, y: y0, s: s0, s0, a: 1, blur: 0, flash: 0, glow: 0, phase: 'rise', emit: 0, born: BoardFx.time };
     });
     BoardFx.reveals.push(...list);
+    Sfx.play('reveal');
     await Promise.all(list.map(r => Tween.run(E.RISE, k => {
       r.x = r.x0 + (r.x1 - r.x0) * Util.easeInOut(k);
       r.y = r.y0 + (r.y1 - r.y0) * Util.easeOut(k);                    // вверх быстрее, чем вбок: путь дугой
