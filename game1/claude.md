@@ -1,94 +1,87 @@
-\# Bubble Bopper
+# Bubble Bopper
 
+## Stack
 
+- Vanilla HTML5 Canvas 2D, no framework
+- Three files: `index.html` (shell), `game.js` (all logic), `style.css` (layout), plus `assets/`. Deployable as static files
+- Save records locally: top 3 scores per mode in `localStorage` (key `overlay-game1_scores`)
+- Must work standalone inside an iframe (no parent-window dependencies)
 
-\## Stack
+## Constraints
 
-\- Vanilla HTML5 Canvas, no framework
+- 60 FPS target on mid range PC or Mac
+- All mutable game state lives in the single `Game` object. The only other top-level code is: balance constants, `HUD_ICONS` (SVG strings), the Xsolla logo path data with its `drawXsollaLogo()` helper and `xsollaLogoCache`, and the `DOMContentLoaded` entry point. Do not add more top-level state
+- No build step — files run directly in the browser
+- `index.html` must never contain both an `<svg>` and a `<script>` tag (the mini-app validator flags it as XSS). HUD icons are injected from `game.js`
 
-\- Single index.html, deployable as static files
+## Canvas & Rendering
 
-\- Save records locally (3 best results)
+- Logical resolution: 800×600 (fixed, do not change). All game logic, collision, positioning and drawing use 800×600 coordinates only
+- CSS sizing: `.game-wrapper` is a 4:3 box, `width: min(calc(100vw - 56px), 133.3333vh, 1200px)`; the canvas fills it (`width: 100%; height: auto`). In fullscreen the 1200px cap is removed. The 56px leaves room for the HUD button column
+- Backing store: `Game.resizeCanvas()` sizes `canvas.width/height` to the real device pixels the element covers (devicePixelRatio capped at 2, total scale capped by `MAX_BACKING_SCALE` = 2) and applies `ctx.setTransform()` so drawing code stays in 800×600 space. Runs on load, window resize and fullscreen change
+- Because of that: never reset the context transform outside a `save()/restore()` pair, never cache gradients across frames, and always map pointer coordinates through `getBoundingClientRect()`
+- No `image-rendering` hint — the canvas is rendered at native pixel density, so nothing is upscaled
+- HUD buttons (sound, exit, fullscreen) are DOM `<button>`s in a column to the right of the frame, outside the canvas, so they never swallow a click meant for a bubble. Fullscreen targets `<html>`, not the canvas
 
-\- Must work standalone inside an iframe (no parent-window dependencies)
+## Game rules (as implemented)
 
+- Three bubble types: blue-green (common), red and purple. At game start only 15 blue-green bubbles are on the field
+- Bubbles drift in a random direction and reflect off the field edges. Each bubble gets a random depth (0.75–1.25) that scales both its radius and its speed (bigger = closer = faster), plus ±20% speed variance
+- Newly spawned bubbles scale in over 0.35s; while spawning they cannot be clicked or caught in explosions
+- Blue-green: pops when clicked, causing an explosion of radius × `BLUE_EXPLODE_MULT`
+- Explosions pop every non-purple bubble within their radius (chain reaction). Chained pops are staggered by distance so the cascade ripples outward, and queued bubbles jitter/glow just before popping
+- Red: clicking only makes it pulse. It pops only when reached by an explosion, producing a larger explosion (radius × `RED_EXPLODE_MULT`)
+- Purple: has a direction arrow set randomly at spawn
+  - Clicked while idle → launches in the arrow direction at `BUBBLE_PURPLE_FLY_SPEED`, bouncing off walls, until it touches another (non-spawning) bubble; then it pops with radius × `PURPLE_EXPLODE_MULT`
+  - Caught in an explosion while idle → does not pop or move; its arrow is re-randomised and it plays a bounce animation
+  - Clicked while already flying → detonates on the spot with the same explosion (radius × `PURPLE_EXPLODE_MULT`)
+- Spawning: one new bubble every `SPAWN_INTERVAL_BASE` ± `SPAWN_INTERVAL_VARIANCE` ms. In Flash Pop the interval shrinks by 10 ms per elapsed second (floor 200 ms before variance, 150 ms after); in Sniper and Zen it stays constant
+- Spawn type: after 10s, 10% chance purple; otherwise after 5s, 15% chance red; otherwise blue. A blue spawn has a 22% chance to be a packed cluster of 4–6 blues instead
+- Scoring: every pop scores its combo multiplier. A pop within 1.2s of the previous one extends the combo; multiplier = 1 + floor((combo − 1) / 5), capped at 5
+- Modes:
+  - **Flash Pop** — 30s countdown (hardcoded in `startGame()` and `drawTimerRing()`, not a constant); spawn rate accelerates
+  - **Sniper Pop** — 25 clicks, no time limit. Every click on a bubble (including red pulses and purple launches) costs one; clicks on empty space are free. 10s without a click costs one click. After the last click, the game waits for any chain/flying purple to finish (max 6s) before ending
+  - **Zen Pop** — no timer or click limit; ends when more than 100 bubbles are alive (checked on each spawn)
+- The exit (power) HUD button ends the run immediately and still records the score
 
+## Conventions
 
-\## Constraints
+- Use `requestAnimationFrame`, delta-time updates (dt capped at 0.1s)
+- Collision: simple circle-circle distance checks
+- Keep all balance numbers tunable via constants at the top of `game.js`
 
-\- 60 FPS target on mid range PC or Mac
+## Current Balance (constants in game.js)
 
-\- All game state in one Game object, no globals beyond it
+| Constant | Value | Meaning |
+|---|---|---|
+| `SPAWN_INITIAL` | 15 | Bubbles on game start |
+| `SPAWN_INTERVAL_BASE` | 750 ms | Base time between spawns |
+| `SPAWN_INTERVAL_VARIANCE` | 100 ms | ± random added to each interval |
+| `SPAWN_ACCEL` | −10 ms/s | Interval change per second (Flash Pop only) |
+| `RED_APPEAR_TIME` | 5 s | Red bubbles start spawning |
+| `PURPLE_APPEAR_TIME` | 10 s | Purple bubbles start spawning |
+| `RED_SPAWN_CHANCE` | 0.15 | Per spawn event once unlocked |
+| `PURPLE_SPAWN_CHANCE` | 0.10 | Per spawn event once unlocked |
+| `CLUSTER_CHANCE` | 0.22 | Blue spawn becomes a cluster |
+| `CLUSTER_MIN` / `CLUSTER_MAX` | 4 / 6 | Cluster size |
+| `BUBBLE_BLUE_RADIUS` | 28 px | Base radius (× depth) |
+| `BUBBLE_RED_RADIUS` | 24 px | Base radius (× depth) |
+| `BUBBLE_PURPLE_RADIUS` | 20 px | Base radius (× depth) |
+| `BUBBLE_BLUE_DRIFT_SPEED` | 60 px/s | Base speed (× depth) |
+| `BUBBLE_RED_DRIFT_SPEED` | 50 px/s | Base speed (× depth) |
+| `BUBBLE_PURPLE_DRIFT_SPEED` | 60 px/s | Base speed (× depth) |
+| `BUBBLE_PURPLE_FLY_SPEED` | 120 px/s | Launched purple speed (2× drift) |
+| `BUBBLE_SPEED_VARIANCE` | 0.2 | ±20% speed at spawn |
+| `DEPTH_MIN` / `DEPTH_MAX` | 0.75 / 1.25 | Size/speed depth range |
+| `BLUE_EXPLODE_MULT` | 2.0 | Explosion radius × bubble radius |
+| `RED_EXPLODE_MULT` | 5.0 | Explosion radius × bubble radius |
+| `PURPLE_EXPLODE_MULT` | 5.8 | Explosion radius × bubble radius |
+| `CHAIN_POP_DELAY` | 0.055 s | Base stagger between chained pops |
+| `COMBO_WINDOW` | 1.2 s | Time to chain the next pop |
+| `COMBO_STEP` | 5 | Pops per +1 multiplier |
+| `COMBO_MAX_MULT` | 5 | Multiplier cap |
+| `SNIPER_CLICK_LIMIT` | 25 | Sniper Pop clicks |
+| `SNIPER_IDLE_TIMEOUT` | 10 s | Idle time before losing a click |
+| `ZEN_BUBBLE_LIMIT` | 100 | Zen Pop ends above this many bubbles |
 
-\- No build step — files run directly in the browser
-
-
-
-\## Tech data
-
-\## Canvas \& Rendering
-- Native resolution: 800×600 (fixed, do not change)
-- Scaling: Use CSS hybrid approach (Use CSS scaling as the default, but cap the max size)
-- Native resolution: 800×600 (fixed, do not change)
-- Scaling: Use CSS hybrid approach
-- Canvas draws at 800×600 natively
-- CSS scales it responsively on smaller screens (100% width, object-fit: contain)
-- Cap max size at 1200×900 on large screens (via @media query)
-- Use `image-rendering: crisp-edges` to keep it sharp when scaled
-- All game logic, collision, and positioning based on 800×600 coordinates only
-- Do NOT implement dynamic canvas resizing or responsive canvas.width/height
-
-
-
-\## Game rules (canonical)
-
-\- Game features soap bubbles of three types: blue-green (usual), red, and purple. At game start, only blue-green bubbles appear on the field.
-
-\- Soap bubbles drift randomly, reflecting from field edges
-
-\- Soap bubbles appear with a slightly increasing speed if game runs in timer mode and with constant speed if game is in zen mode
-
-\- Blue-green bubbles: pop directly when tapped/clicked, causing a small explosion around them.
-
-\- Explosions trigger other bubbles within their radius to explode (chain reaction).
-
-\- Red bubbles: rarer, do not pop when directly touched – only pulse momentarily. They explode only when reached by an explosion from another bubbles, producing a much larger explosion that can pop many surrounding balloons.
-
-\- Purple bubbles: have a direction indicator pointing randomly at spawn. When caught in an explosion, they do not explode; instead, they randomly change direction and fly in a straight line until hitting another bubble or the field boundary. On collision, they pop with a large explosion identical to red bubbles.
-
-\- 1 pop = 1 score
-
-\- Modes: Timed (60s default), Clicks (25 clicks, no time limit) and Zen (endless)
-
-
-
-\## Conventions
-
-\- Use requestAnimationFrame, delta-time updates
-
-\- Collision: simple circle-circle distance checks
-
-\- Keep all balance numbers tunable via constants at top of game.js
-
-
-
-\## Initial Balance
-
-
-\- Initial number of bubbles on game start: 15
-
-\- New bubble appearance rate: One new bubble per 750 milliseconds plus/minus random(0-100) milliseconds
-
-\- New bubble appearance rate acceleration: -10 milliseconds per second
-
-\- Red bubble start appearing on : 5th second 
-
-\- Purple bubble start appearing on : 10th second 
-
-\- Blue bubble explode radius: x1.5 of the bubble's size
-
-\- Red bubble explode radius: x3.0 of the bubble's size
-
-\- Purple bubble explode radius: x2.8 of the bubble's size
-
-\- Also add these parameters and set their initial values yourself: Blue bubble size, Red bubble size, Purple bubble size (initially make all thee the same), Blue bubble drift speed, Red bubble drift speed, Purple bubble drift speed (initially make all thee the same) and Purple bubble directional fly speed (initially make to 2x from drift speed. 
+The rest of the constants block (`EXPLOSION_DURATION`, `TRAIL_*`, `SHAKE_DECAY`, `BOKEH_COUNT`, `COLOR_BLEED_*`, etc.) is visual tuning only.

@@ -81,9 +81,9 @@ const TITLE_FIELD_COUNT    = 18;   // ambient drifting bubbles behind the menu
 const TITLE_ANIM_DURATION  = 0.5;  // seconds for the card slide-in
 
 const COMPLETE_MESSAGES = {
-  flash:  "Let's see how much bubbles you managed to pop in 30 seconds!",
-  sniper: "Lets see how much bubbles you managed to pop with 25 clicks!",
-  zen:    "Ensless popping requres inner strength from a samurai!",
+  flash:  "Let's see how many bubbles you managed to pop in 30 seconds!",
+  sniper: "Let's see how many bubbles you managed to pop with 25 clicks!",
+  zen:    "Endless popping requires the inner strength of a samurai!",
 };
 
 // ─── HUD button icons ─────────────────────────────────────────────────────────
@@ -901,10 +901,14 @@ const Game = {
           b.pulsing  = true;
           b.pulseAge = 0;
           b.scale    = 1;
-        } else if (b.type === 'purple' && !b.flying) {
-          b.flying = true;
-          b.flyVx  = Math.cos(b.flyAngle) * BUBBLE_PURPLE_FLY_SPEED;
-          b.flyVy  = Math.sin(b.flyAngle) * BUBBLE_PURPLE_FLY_SPEED;
+        } else if (b.type === 'purple') {
+          if (b.flying) {
+            this.popPurple(b); // detonate mid-flight with the full purple blast
+          } else {
+            b.flying = true;
+            b.flyVx  = Math.cos(b.flyAngle) * BUBBLE_PURPLE_FLY_SPEED;
+            b.flyVy  = Math.sin(b.flyAngle) * BUBBLE_PURPLE_FLY_SPEED;
+          }
         } else {
           this.popBubble(b);
         }
