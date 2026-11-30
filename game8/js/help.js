@@ -3,10 +3,10 @@
 //   1. что делает каждый цвет (список строится из CONFIG.MATCH3.TILES, значки те же, что на поле) и картинка
 //      ходов: машина в середине сетки 3 x 3, стрелки в соседние клетки, у каждой кристалл или пара кристаллов,
 //      которые туда ведут (одиночные цвета прямо, пары по диагонали). Кнопка "Page 2". Если страница не влезает
-//      в рамку, картинка уменьшается (Help.fit);
+//      по высоте, картинка уменьшается (Help.fit);
 //   2. ведение кристаллов, соперники, победа и поражение. Кнопка "Got it".
-// "?" всегда открывает первую страницу. Окно лежит поверх всей рамки ниже кнопок, закрывается "Got it",
-// кликом по фону, Esc и той же "?".
+// "?" всегда открывает первую страницу. Окно занимает почти всю игру (Help.fit) и лежит поверх всего, включая
+// колонку кнопок, поэтому у него свой крестик. Закрывается крестиком, "Got it", кликом по краю фона и Esc.
 // Ход партии оно не останавливает: игра пошаговая, а поле под окном не нажать.
 // ============================================================================
 
@@ -54,6 +54,7 @@ const Help = {
 
     document.getElementById('help-next').addEventListener('click', () => Help.page(2));
     document.getElementById('help-close').addEventListener('click', Help.close);
+    document.getElementById('help-x').addEventListener('click', Help.close);
     addEventListener('resize', () => { if (Help.isOpen()) Help.fit(); });
     Help.el.addEventListener('click', e => { if (e.target === Help.el) Help.close(); });   // клик по фону
     addEventListener('keydown', e => { if (e.key === 'Escape' && Help.isOpen()) { e.stopPropagation(); Help.close(); } }, true);
@@ -76,18 +77,27 @@ const Help = {
     Help.fit();
   },
 
-  // Страницы не прокручиваются. Если страница не влезает по высоте: на первой сначала уменьшается картинка
-  // ходов (до PIC_MIN), а если и этого мало (маленький экран), всё окно целиком масштабируется под высоту.
+  // Окно заполняет всю игру за вычетом отступа #help. Раскладка на ширину BOX_W, затем масштаб s = доступная
+  // ширина / BOX_W (не больше MAX_SCALE), так что на маленьком экране текст не переносится в узкий столбик,
+  // а на большом окно крупнее. Страницы не прокручиваются: если страница выше доступного (в единицах раскладки),
+  // на первой сначала уменьшается картинка ходов (до PIC_MIN), а если и этого мало, уменьшается масштаб.
+  // В конце ширина и высота раскладки растягиваются до доступного места / s, чтобы окно легло ровно во всю игру
+  // (содержимое страницы по центру по высоте).
   fit() {
     const H = CONFIG.UI.HELP, box = document.getElementById('help-box'), cs = getComputedStyle(Help.el);
-    const avail = Help.el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    box.style.transform = '';
+    const availW = Help.el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const availH = Help.el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    box.style.transform = ''; box.style.minHeight = ''; box.style.width = H.BOX_W + 'px';
+    let s = Math.min(availW / H.BOX_W, H.MAX_SCALE);
     if (Help.current === 1) {
       Help.drawMoves(H.PIC_MAX);
-      const over = box.offsetHeight - avail;
+      const over = box.offsetHeight - availH / s;
       if (over > 0) Help.drawMoves(Math.max(H.PIC_MIN, H.PIC_MAX - over));
     }
-    if (box.offsetHeight > avail) box.style.transform = `scale(${avail / box.offsetHeight})`;
+    s = Math.min(s, availH / box.offsetHeight);
+    box.style.width = availW / s + 'px';
+    box.style.minHeight = availH / s + 'px';
+    box.style.transform = `scale(${s})`;
   },
 
   close() {

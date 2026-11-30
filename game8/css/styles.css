@@ -2,21 +2,18 @@
    Сверху 3D-сцена, посередине разделитель с HP игрока, снизу поле match-3. */
 
 :root {
-  --frame: #2b3a63;          /* цвет рамки и линий разделителя */
-  --frame-glow: rgba(70, 110, 255, .22);
+  --frame: #2b3a63;          /* цвет линий разделителя */
 }
 
 html, body { margin: 0; height: 100%; background: #05070d; color: #dde3ee; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
 body { display: flex; align-items: center; justify-content: center; }
 
-/* Рамка: весь экран 9:16, вписанный в окно */
+/* Весь экран 9:16, вписанный в окно; без внешней рамки (линии разделителя остались) */
 #wrap {
   display: flex; flex-direction: column; position: relative; box-sizing: border-box; overflow: hidden;
-  container-type: size;      /* единицы cqw/cqh титульного экрана считаются от рамки */
+  container-type: size;      /* единицы cqw/cqh титульного экрана считаются от #wrap */
   width: min(100vw, calc(100vh * 9 / 16)); height: min(100vh, calc(100vw * 16 / 9));
   background: #0b0f1a;
-  border: 3px solid var(--frame); border-radius: 16px;
-  box-shadow: 0 0 0 1px #070a14, 0 0 26px var(--frame-glow), inset 0 0 18px rgba(0, 0, 0, .55);
 }
 
 /* 3D-сцена */
@@ -125,10 +122,11 @@ body { display: flex; align-items: center; justify-content: center; }
 }
 #over-menu:hover, #title-best:hover { background: rgba(128, 234, 255, .14); border-color: rgba(128, 234, 255, .8); }
 
-/* ---- кнопки звука, выхода и полного экрана (chrome.js, по ../buttons.md): колонка справа сверху, выше всех окон ---- */
-#chrome { position: absolute; top: 16px; right: 28px; z-index: 10; display: flex; flex-direction: column; gap: 6px; }
-/* в игре колонка лежит на светлом небе: тёмная подложка, как у строки состояния; отступ компенсирован, кнопки на месте */
-#chrome.on-scene { top: 12px; right: 24px; padding: 4px; border-radius: 11px; background: rgba(0, 0, 0, .4); }
+/* ---- кнопки звука, выхода и полного экрана (chrome.js, по ../buttons.md): колонка в правом верхнем углу игры
+   (#wrap), вплотную к его краям (8px), выше всех окон ---- */
+#chrome { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; flex-direction: column; gap: 6px; }
+/* в игре колонка может лежать на светлом небе: тёмная подложка, как у строки состояния; отступ компенсирован, кнопки на месте */
+#chrome.on-scene { top: 4px; right: 4px; padding: 4px; border-radius: 11px; background: rgba(0, 0, 0, .4); }
 .chrome-btn {
   box-sizing: border-box; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; padding: 0;
   color: #8aa0bd; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(150, 180, 220, 0.30); border-radius: 8px;
@@ -140,20 +138,28 @@ body { display: flex; align-items: center; justify-content: center; }
 .chrome-btn[hidden] { display: none; }                 /* display:flex иначе побеждает [hidden] */
 .chrome-btn svg { width: 30px; height: 30px; flex: none; display: block; }
 
-/* ---- окно "How to play" (help.js): поверх всей рамки, ниже кнопок ---- */
-/* окно стоит слева от колонки кнопок (справа отступ 28 + 30 + зазор), чтобы та его не перекрывала.
-   Две страницы без прокрутки: первая подгоняет размер картинки ходов (Help.fit) */
-#help { position: absolute; inset: 0; z-index: 9; display: none; box-sizing: border-box; padding: 14px 66px 14px 14px;
+/* ---- окно "How to play" (help.js): почти на всю игру (отступ 8px), поверх всего, включая колонку кнопок ---- */
+/* Окно раскладывается на ширину CONFIG.UI.HELP.BOX_W и масштабируется (transform) так, чтобы заполнить игру:
+   текст не переносится в узкий столбик на маленьком экране и крупнее на большом. Две страницы без прокрутки,
+   первая подгоняет размер картинки ходов (Help.fit). Закрывает кнопки, поэтому свой крестик (.help-x) */
+#help { position: absolute; inset: 0; z-index: 11; display: none; box-sizing: border-box; padding: 8px;
   align-items: center; justify-content: center; background: rgba(5, 7, 13, .7); }
 #help.show { display: flex; animation: over-in .25s ease-out; }
-.help-page { display: flex; flex-direction: column; gap: 8px; }
+.help-page { display: flex; flex-direction: column; justify-content: center; gap: 8px; flex: 1 0 auto; }
 .help-page[hidden] { display: none; }
 .help-box {
-  display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; width: 100%; max-width: 380px; flex: none;   /* высоту подгоняет Help.fit */
+  position: relative; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; flex: none;   /* размер и масштаб задаёт Help.fit */
   padding: 18px 18px 16px; background: linear-gradient(#1c2645, #111830); border: 2px solid var(--frame); border-radius: 14px;
   box-shadow: 0 0 30px rgba(70, 110, 255, .3), inset 0 0 14px rgba(0, 0, 0, .5);
 }
 .help-title { font-size: 22px; font-weight: 900; text-align: center; color: #80eaff; }
+.help-x {
+  position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; padding: 0; display: flex; align-items: center; justify-content: center;
+  font: inherit; font-size: 15px; line-height: 1; color: #8aa0bd; cursor: pointer;
+  background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(150, 180, 220, 0.30); border-radius: 8px;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.help-x:hover { color: #e6eef8; background: rgba(255, 255, 255, 0.09); border-color: rgba(150, 180, 220, 0.55); }
 .help-box h3 { margin: 8px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #9fb0d8; }
 .help-box p { margin: 0; font-size: 13px; line-height: 1.45; color: #dde3ee; }
 #help-tiles { display: flex; flex-direction: column; gap: 4px; }
