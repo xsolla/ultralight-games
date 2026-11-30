@@ -161,5 +161,9 @@ const Debris = (() => {
   function clear() { pieces = []; shCache.clear(); }
   function count() { return pieces.length; }
 
-  return { emitRing, update, draw, clear, count };
+  // The tower moved sideways (fill mode re-centred it); fragments go with it.
+  // shCache holds gradients built on the main context, which a resize resets.
+  function shift(dx) { for (const p of pieces) p.cx += dx; shCache.clear(); }
+
+  return { emitRing, update, draw, clear, count, shift };
 })();

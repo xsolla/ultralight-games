@@ -60,10 +60,40 @@ js/
 ```
 
 ### Scaling
-- Native resolution: 405 × 720 (9:16)
-- Canvas scales to fill iframe using CSS transform: scale()
-- Letterboxing with centered alignment if aspect ratio differs
-- Fullscreen uses Fullscreen API, maintains aspect ratio
+- Designed logical space: `C.BASE_W` × `C.BASE_H` = 405 × 720 (9:16). The canvas
+  backing store is always exactly the current logical size (no devicePixelRatio
+  scaling); CSS `transform: scale()` maps it to the screen. All done in
+  `Game.setupCanvasScale()`, run on `resize` and `(webkit)fullscreenchange`.
+- **Letterbox mode** (default — any window, any orientation, and fullscreen on a
+  landscape screen): logical size is 405 × 720, uniformly scaled and centred, so
+  the game is always a 9:16 box.
+- **Fill mode** (fullscreen AND viewport height ≥ width): the logical size takes
+  the screen's shape and the canvas covers the whole screen (per-axis scale, so
+  rounding never leaves a sliver). Taller than 9:16 → width stays 405, height =
+  round(405 · screenH / screenW); wider than 9:16 (e.g. 3:4 tablet) → height stays
+  720, width = round(720 · screenW / screenH). The world keeps its scale, so the
+  player sees more of it: extra height opens up below the ball (more of the
+  upcoming tower; ball Y, ring horizon and all gameplay values are unchanged),
+  extra width shows more space either side of the re-centred tower.
+- `C.CANVAS_W` / `C.CANVAS_H` hold the **current** logical size and must be read at
+  draw time, never cached at load. `Game.applyLogicalSize()` is the one place that
+  changes them; it also keeps `C.TOWER_CX` and `C.RAY_ORIGIN_X` at `CANVAS_W / 2`,
+  resizes the backing store, and invalidates everything derived from the size:
+  game background/vignette gradients, the baked star layer (stars re-scattered),
+  `Title.onResize()` (layout bounds, stars, atmosphere, logo/caption/note bakes,
+  gradients), `Ball.relayout()` (position, trail, specular gradient),
+  `Particles.shift()` / `Debris.shift()` (follow the re-centred tower),
+  `Brand.reset()` (Path2D cache, per branding.md's canvas.width gotcha).
+  Switching mid-run keeps the run going; only a small visual jump.
+- HUD (score, button column, power-up badges, speed bar) is anchored to the actual
+  canvas edges. The title screen is composed as a 720-tall block centred vertically
+  (`Title.contentOffsetY()`); backdrop, atmosphere, Xsolla wordmark and the button
+  column span the real canvas. The game-over panel centres on the canvas.
+- Test hook: `?fill` in the URL or `Game.debugFill(true)` treats the page as
+  fullscreen (orientation is still read from the viewport), so fill mode can be
+  checked in a portrait-sized window/iframe without the Fullscreen API.
+- Fullscreen toggles `<html>` via the Fullscreen API (fails silently in an iframe
+  without `allow="fullscreen"`).
 
 ### Rendering
 - Single `<canvas>` element

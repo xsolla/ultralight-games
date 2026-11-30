@@ -220,6 +220,9 @@ const Particles = (() => {
   function clear() { pool = []; capCursor = 0; }
   function count() { return pool.length; }
 
+  // The tower moved sideways (fill mode re-centred it); live particles go with it.
+  function shift(dx) { for (const p of pool) p.x += dx; }
+
   return { emitRing, emitDeath, emitPowerup, emitSpecialSegment, emitGas,
-           update, draw, clear, count };
+           update, draw, clear, count, shift };
 })();

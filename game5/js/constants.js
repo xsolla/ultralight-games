@@ -4,11 +4,17 @@
 const C = {
 
   // --- Canvas / Layout ---
+  // The designed logical space: a 9:16 box. Never changes.
+  BASE_W: 405,
+  BASE_H: 720,
+  // The *current* logical size. Equal to BASE_W x BASE_H except in fill mode
+  // (fullscreen on a portrait screen), where Game.setupCanvasScale grows one axis
+  // to the screen's shape. Read these at draw time; never cache them at load.
   CANVAS_W: 405,
   CANVAS_H: 720,
 
   // --- Helix Tower ---
-  TOWER_CX: 202.5,          // horizontal center
+  TOWER_CX: 202.5,          // horizontal center — kept at CANVAS_W / 2 by Game
   TOWER_BALL_Y: 420,        // Y where ball sits (fixed on screen)
   TOWER_RADIUS_X: 120,      // horizontal radius of rings
   RING_SPACING: 80,         // vertical distance between rings
@@ -207,7 +213,7 @@ const C = {
   // --- Title atmosphere (god rays + bokeh) ---
   // The rays fan out from a source above the canvas, so the brightest part of the
   // cone is off-screen and the shafts sweep down across the tower.
-  RAY_ORIGIN_X: 202.5,
+  RAY_ORIGIN_X: 202.5,          // kept at CANVAS_W / 2 by Game
   RAY_ORIGIN_Y: -150,
   RAY_SPREAD: 0.74,             // half-angle of the fan, radians from straight down
   RAY_LEN: 860,
@@ -257,7 +263,8 @@ const C = {
   //
   // The one adaptation: the spec assumes an 800x600 logical space, and this game is
   // 405x720. Only the *derived* right-edge x changes (CANVAS_W - inset - size);
-  // every appearance value and the y column are unchanged.
+  // every appearance value and the y column are unchanged. The x is derived at draw
+  // time, so in fill mode the column stays pinned to the real right edge.
   BRAND_LOGO_X: 28,             // top-left of the visible artwork
   BRAND_LOGO_Y: 16,
   BRAND_LOGO_W: 112,            // renders about 112 x 24.3

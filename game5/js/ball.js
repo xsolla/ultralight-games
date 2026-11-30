@@ -30,6 +30,17 @@ const Ball = (() => {
     squishTimer = 0;
   }
 
+  // The logical canvas changed size (fill mode): the ball stays on the tower axis.
+  // The trail moves with it so it does not streak across the jump, and the
+  // position-dependent specular gradient is rebuilt.
+  function relayout() {
+    const dx = x === undefined ? 0 : C.TOWER_CX - x;
+    x = C.TOWER_CX;
+    y = C.TOWER_BALL_Y;
+    for (let i = 0; i < TRAIL_CAP; i++) trailX[i] += dx;
+    specGrad = null;
+  }
+
   function update(dt, scrollSpeed) {
     // The ball is fixed on screen while the world scrolls past it, so trail
     // samples must rise at the fall speed to mark where the ball has been.
@@ -70,7 +81,7 @@ const Ball = (() => {
   function setPurpleActive(active) { purpleActive = active; }
 
   // The specular highlight is fixed geometry — the ball never moves — so the
-  // gradient is built once instead of every frame.
+  // gradient is built once instead of every frame (and again after relayout).
   let specGrad = null;
   function specular(ctx) {
     if (!specGrad) {
@@ -174,5 +185,5 @@ const Ball = (() => {
 
   function getY() { return y; }
 
-  return { init, update, draw, activateShield, consumeShield, hasShield, setPurpleActive, triggerSquish, getY };
+  return { init, update, draw, relayout, activateShield, consumeShield, hasShield, setPurpleActive, triggerSquish, getY };
 })();

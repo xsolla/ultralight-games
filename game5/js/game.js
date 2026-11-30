@@ -113,8 +113,9 @@ const Game = (() => {
     twinkleStars = byR.slice(0, Math.min(q.starTwinkle, byR.length));
     const baked = byR.slice(twinkleStars.length);
 
-    if (!starLayer) {
-      starLayer = document.createElement('canvas');
+    if (!starLayer) starLayer = document.createElement('canvas');
+    // Fill mode changes the logical size, so the layer follows it.
+    if (starLayer.width !== C.CANVAS_W || starLayer.height !== C.CANVAS_H) {
       starLayer.width  = C.CANVAS_W;
       starLayer.height = C.CANVAS_H;
     }
@@ -139,23 +140,104 @@ const Game = (() => {
     gameoverCache.key = null;
   }
 
+  // ── Canvas sizing ──────────────────────────────────────────────────────────
+  // Two modes:
+  //   letterbox — the default, in every window and in landscape fullscreen. The
+  //     logical space is the fixed BASE_W x BASE_H (9:16) box, uniformly scaled
+  //     and centred.
+  //   fill — fullscreen on a portrait screen (height >= width). The logical space
+  //     takes the screen's own shape so the canvas covers it edge to edge: a screen
+  //     taller than 9:16 keeps width 405 and grows the height, a wider one keeps
+  //     height 720 and grows the width. The world is drawn at the same scale, so
+  //     the player simply sees more of it; no gameplay value changes.
+  // C.CANVAS_W / C.CANVAS_H always hold the current logical size, and the canvas
+  // backing store is exactly that size, as it always was.
+
   // Cached so Input.getRotationDelta does not have to call getBoundingClientRect()
   // every frame, which forces a style/layout flush.
   let cssScale = 1;
   function getScale() { return cssScale; }
 
+  // Test hook: ?fill in the URL, or Game.debugFill(true) from the console, treats
+  // the page as fullscreen, so fill mode can be checked in a portrait iframe or
+  // window without the Fullscreen API. Orientation is still read from the viewport.
+  let forceFill = (() => {
+    try { return /[?&]fill(?:=|&|$)/.test(location.search); } catch (e) { return false; }
+  })();
+
+  function debugFill(on) {
+    forceFill = !!on;
+    setupCanvasScale();
+  }
+
+  function isFillMode(winW, winH) {
+    return (forceFill || isFullscreen()) && winW > 0 && winH >= winW;
+  }
+
   function setupCanvasScale() {
-    const W = C.CANVAS_W, H = C.CANVAS_H;
     const winW = window.innerWidth, winH = window.innerHeight;
+
+    if (isFillMode(winW, winH)) {
+      // Taller than 9:16 -> keep the width; wider -> keep the height. Rounded to
+      // whole pixels because the backing store is this size.
+      const tall = winH * C.BASE_W >= winW * C.BASE_H;
+      const W = tall ? C.BASE_W : Math.round(C.BASE_H * winW / winH);
+      const H = tall ? Math.round(C.BASE_W * winH / winW) : C.BASE_H;
+      applyLogicalSize(W, H);
+      // Per-axis scale: the rounding leaves the aspect a hair off the screen's, and
+      // a uniform scale would leave a 1px sliver of page along one edge. The
+      // stretch this introduces is well under a percent.
+      const sx = winW / W, sy = winH / H;
+      cssScale = sx;
+      placeCanvas(W, H, `scale(${sx}, ${sy})`, 0, 0);
+      return;
+    }
+
+    applyLogicalSize(C.BASE_W, C.BASE_H);
+    const W = C.BASE_W, H = C.BASE_H;
     const scale = Math.min(winW / W, winH / H);
     cssScale = scale || 1;
+    placeCanvas(W, H, `scale(${scale})`,
+                Math.floor((winW - W * scale) / 2),
+                Math.floor((winH - H * scale) / 2));
+  }
+
+  function placeCanvas(W, H, transform, left, top) {
     canvas.style.width        = W + 'px';
     canvas.style.height       = H + 'px';
-    canvas.style.transform    = `scale(${scale})`;
+    canvas.style.transform    = transform;
     canvas.style.transformOrigin = 'top left';
     canvas.style.position     = 'absolute';
-    canvas.style.left         = Math.floor((winW - W * scale) / 2) + 'px';
-    canvas.style.top          = Math.floor((winH - H * scale) / 2) + 'px';
+    canvas.style.left         = left + 'px';
+    canvas.style.top          = top + 'px';
+  }
+
+  // Switches the logical size and brings everything derived from it along. Only
+  // called between frames (resize / fullscreenchange handlers), so a run carries
+  // on undisturbed: the tower re-centres, live particles and debris shift with it.
+  function applyLogicalSize(W, H) {
+    if (W === C.CANVAS_W && H === C.CANVAS_H) return;
+    const dx = W / 2 - C.TOWER_CX;
+
+    C.CANVAS_W     = W;
+    C.CANVAS_H     = H;
+    C.TOWER_CX     = W / 2;
+    C.RAY_ORIGIN_X = W / 2;
+
+    // Resizing the backing store resets the context — state and all. Every draw
+    // sets the state it relies on, and nothing cached on this context survives
+    // below: gradients and Path2D caches are dropped so they rebuild against the
+    // new size (see ../branding.md).
+    canvas.width  = W;
+    canvas.height = H;
+    bgGrad = vigGrad = null;
+    Brand.reset();
+
+    initStars();
+    Title.onResize();
+    Ball.relayout();
+    Particles.shift(dx);
+    Debris.shift(dx);
   }
 
   // Click path only — one layout flush per tap is fine, and reading the live rect
@@ -538,7 +620,8 @@ const Game = (() => {
 
   // ── Rendering ──────────────────────────────────────────────────────────────
 
-  // Both background gradients are fixed geometry — build them once.
+  // Both background gradients are fixed geometry — built once, and again only when
+  // the logical size changes (applyLogicalSize drops them).
   let bgGrad = null, vigGrad = null;
 
   function drawBackground() {
@@ -1050,5 +1133,5 @@ const Game = (() => {
     ctx.restore();
   }
 
-  return { init, getTime, getScale, isFullscreen };
+  return { init, getTime, getScale, isFullscreen, debugFill };
 })();

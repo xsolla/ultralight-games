@@ -25,10 +25,12 @@ const Brand = (() => {
   const SRC_W = 169.997;   // artwork width in source units
   const SRC_Y0 = 4.53857;  // artwork's top edge in source units
 
-  // Built once, never per frame. Safe to hold across frames only because this game
-  // never reassigns canvas.width — doing so resets the context and would invalidate
-  // cached Path2D objects (see branding.md gotchas).
+  // Built once, never per frame. Fill mode reassigns canvas.width when the logical
+  // size changes, which resets the context, so Game calls reset() at that point
+  // and the paths are rebuilt on the next draw (see branding.md gotchas).
   let cache = null;
+
+  function reset() { cache = null; }
 
   // (x, y) = top-left of the visible artwork; w = target width in logical px.
   function drawLogo(ctx, x, y, w) {
@@ -47,5 +49,5 @@ const Brand = (() => {
     return { x, y, w, h: w * (36.9211 / SRC_W) };
   }
 
-  return { drawLogo, logoBounds };
+  return { drawLogo, logoBounds, reset };
 })();

@@ -30,10 +30,25 @@ const Title = (() => {
                   'BALANCED DESCENT',
                   'FAST RAMP · DRIFTING SPIKES'];
 
+  // The screen is composed as a BASE_H-tall block. In fill mode the canvas can be
+  // taller than that, and the block is centred vertically in it; the backdrop,
+  // atmosphere, wordmark and button column span the real canvas edges instead.
+  // Rounded so baked sprites still land on whole pixels.
+  function contentOffsetY() {
+    return Math.round((C.CANVAS_H - C.BASE_H) / 2);
+  }
+
   // Best score is owned and persisted by Game; it arrives via setBestScore().
   function init() {
-    // Layout is static, so bounds are valid for hit testing from init onward —
-    // not only after the first draw.
+    layout();
+    buildStars();
+    Atmos.init();
+  }
+
+  // Bounds are in block space (before contentOffsetY), valid for hit testing from
+  // init onward — not only after the first draw. Recomputed when the logical size
+  // changes, since the horizontal centre moves with it.
+  function layout() {
     const cx = C.CANVAS_W / 2;
     playBtnBounds = {
       x: cx - C.TITLE_PLAY_W / 2, y: C.TITLE_PLAY_Y,
@@ -49,9 +64,6 @@ const Title = (() => {
     DIFFS.forEach((d, i) => {
       diffBtnBounds[d] = { x: x0 + i * dw, y: C.TITLE_DIFF_Y, w: dw, h: C.TITLE_DIFF_H };
     });
-
-    buildStars();
-    Atmos.init();
   }
 
   function buildStars() {
@@ -75,6 +87,21 @@ const Title = (() => {
   function onQualityChange() {
     buildStars();
     Atmos.init();
+  }
+
+  // The logical size changed (fill mode on or off). Everything placed across the
+  // canvas is re-scattered, and every bake whose width or centre came from
+  // CANVAS_W — plus every gradient, since the backing store was reset — is dropped
+  // so it rebuilds on the next draw. The fixed-size sprites (best pill, difficulty
+  // control, play button) are position-independent and kept.
+  function onResize() {
+    layout();
+    buildStars();
+    Atmos.init();
+    bgGrad = scrimGrad = haloGrad = null;
+    logoLayer = null;
+    captionLayer = null;
+    noteCache.clear();
   }
 
   function setBestScore(s) {
@@ -127,15 +154,17 @@ const Title = (() => {
   // Everything below the tower is UI, and UI needs a settled ground to sit on. The
   // scrim pulls the atmosphere's brightness back down over the bottom third so the
   // pill, the control and the button all hold their contrast.
-  function drawScrim(ctx) {
+  // Drawn in block space. The ramp ends at the block's foot; below that (fill mode)
+  // the gradient holds its last stop, so the scrim carries on to the canvas edge.
+  function drawScrim(ctx, oy) {
     if (!scrimGrad) {
-      scrimGrad = ctx.createLinearGradient(0, C.TITLE_SCRIM_TOP, 0, C.CANVAS_H);
+      scrimGrad = ctx.createLinearGradient(0, C.TITLE_SCRIM_TOP, 0, C.BASE_H);
       scrimGrad.addColorStop(0,    'rgba(4,4,12,0)');
       scrimGrad.addColorStop(0.55, `rgba(4,4,12,${C.TITLE_SCRIM_ALPHA * 0.72})`);
       scrimGrad.addColorStop(1,    `rgba(4,4,12,${C.TITLE_SCRIM_ALPHA})`);
     }
     ctx.fillStyle = scrimGrad;
-    ctx.fillRect(0, C.TITLE_SCRIM_TOP, C.CANVAS_W, C.CANVAS_H - C.TITLE_SCRIM_TOP);
+    ctx.fillRect(0, C.TITLE_SCRIM_TOP, C.CANVAS_W, C.CANVAS_H - oy - C.TITLE_SCRIM_TOP);
   }
 
   // ── Helix emblem ──────────────────────────────────────────────────────────
@@ -500,17 +529,27 @@ const Title = (() => {
   }
 
   function draw(ctx) {
+    // Backdrop and atmosphere span the whole canvas; the composed block is drawn
+    // offset by contentOffsetY (0 except in a fill-mode canvas taller than 9:16).
+    const oy = contentOffsetY();
     drawBackground(ctx);
     Atmos.drawRays(ctx);
     Atmos.drawBokeh(ctx, false);   // behind the tower
+    ctx.save();
+    ctx.translate(0, oy);
     drawHelixPreview(ctx);
+    ctx.restore();
     Atmos.drawBokeh(ctx, true);    // the few discs in front of it
-    drawScrim(ctx);
+    ctx.save();
+    ctx.translate(0, oy);
+    drawScrim(ctx, oy);
     drawLogo(ctx);
     drawBestScore(ctx);
     drawDifficultySelector(ctx);
     drawPlayButton(ctx);
     drawHint(ctx);
+    ctx.restore();
+    // Pinned to the real canvas corners, outside the block.
     // Xsolla wordmark is title-screen only, per ../branding.md.
     Brand.drawLogo(ctx, C.BRAND_LOGO_X, C.BRAND_LOGO_Y, C.BRAND_LOGO_W);
     // Last, so the column sits above the rest of the screen.
@@ -520,6 +559,9 @@ const Title = (() => {
   function handleClick(cx, cy) {
     const btn = HUD.hitTest(cx, cy, HUD.KINDS_TITLE);
     if (btn) return btn;          // 'sound' | 'fullscreen', handled by Game
+
+    // The rest of the controls live in the block, which may be offset.
+    cy -= contentOffsetY();
 
     for (const d of DIFFS) {
       const b = diffBtnBounds[d];
@@ -535,5 +577,5 @@ const Title = (() => {
     return null;
   }
 
-  return { init, update, draw, handleClick, getDifficulty, setBestScore, onQualityChange };
+  return { init, update, draw, handleClick, getDifficulty, setBestScore, onQualityChange, onResize };
 })();
