@@ -248,3 +248,15 @@ body { display: flex; align-items: center; justify-content: center; }
 /* нижний бокс: поле match-3 на всю площадь. Размер клетки и число колонок считает board.js */
 #panel { flex: 45 1 0; min-height: 0; display: flex; box-sizing: border-box; background: #101522; padding: 6px; }
 #board { flex: 1 1 0; min-width: 0; min-height: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity .2s; }
+
+/* ---- полный экран на вертикальном экране: игра на весь экран, а не 9:16 ----
+   Только fullscreen + portrait (полный экран переключает <html>, chrome.js); в окне и в полном экране на
+   горизонтальном экране всё как раньше, 9:16. Поле 7 x 6 растягивает клетки под свой бокс, поэтому его высота
+   задана так, чтобы клетка была как в обычной раскладке (бокс поля примерно 0.8 ширины), а на широком вертикальном
+   экране (планшет 3:4) поле не шире 1.25 своей высоты и стоит по центру. Всю добавочную высоту получает 3D-сцена,
+   угол обзора камеры при этом подстраивается (Rig.baseFov), чтобы дорога не обрезалась по ширине. */
+@media (orientation: portrait) {
+  html:fullscreen #wrap { width: 100vw; height: 100vh; }
+  html:fullscreen #panel { flex: 0 0 auto; height: min(45vh, calc(100vw * 0.8)); justify-content: center; }
+  html:fullscreen #board { flex: 0 1 auto; width: min(100%, calc((min(45vh, 100vw * 0.8) - 12px) * 1.25)); }
+}

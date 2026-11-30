@@ -11,14 +11,33 @@ const Rig = {
   // состояние камеры: x плавно догоняет игрока, остальное считается при init
   cam: { x: 0, y: 0, z: 0, lookY: 0, lookZ: 0 },
 
+  aimFov: 0,          // угол обзора, под который сейчас посчитан наклон (Rig.aim)
+
   init() {
     const C = CONFIG.CAMERA, bottomZ = C.BOTTOM_ROWS_BEHIND * CONFIG.TRACK.CELL_L;
     const cam = Rig.cam;
     cam.y = C.HEIGHT;
     cam.z = bottomZ + C.BACK;
+    Rig.aim(Rig.baseFov());
+  },
+
+  // Вертикальный угол обзора без толчка рывка. Обычно CONFIG.CAMERA.FOV; если сцена уже MIN_ASPECT (полный
+  // экран на вертикальном экране, css), угол растёт так, чтобы горизонтальный остался как при MIN_ASPECT:
+  // дорога по ширине видна целиком, а сверху видно дальше вперёд.
+  baseFov() {
+    const C = CONFIG.CAMERA, aspect = Stage.camera ? Stage.camera.aspect : C.MIN_ASPECT;
+    if (!(aspect > 0) || aspect >= C.MIN_ASPECT) return C.FOV;
+    const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(C.FOV / 2)) * C.MIN_ASPECT / aspect);
+    return THREE.MathUtils.radToDeg(half * 2);
+  },
+
+  // Наклон под угол обзора fov: нижний край кадра на центре ряда позади игрока
+  aim(fov) {
+    const C = CONFIG.CAMERA, bottomZ = C.BOTTOM_ROWS_BEHIND * CONFIG.TRACK.CELL_L, cam = Rig.cam;
     const pitchBottom = Math.atan2(cam.y, cam.z - bottomZ);
-    const pitch = pitchBottom - THREE.MathUtils.degToRad(C.FOV / 2);
+    const pitch = pitchBottom - THREE.MathUtils.degToRad(fov / 2);
     cam.lookZ = cam.z - cam.y / Math.tan(pitch);
+    Rig.aimFov = fov;
   },
 
   // targetX: боковое положение игрока (логическое), t: игровое время для покачивания
@@ -39,7 +58,9 @@ const Rig = {
     camera.up.set(Math.sin(roll), Math.cos(roll), 0);
     camera.lookAt(cam.x * C.LOOK_X + Bend.ox(-C.LEAN.DIST) * C.LEAN.LOOK + sx, cam.lookY, cam.lookZ);
 
-    camera.fov = C.FOV + Fx.fovBoost;
+    const fov = Rig.baseFov();
+    if (fov !== Rig.aimFov) Rig.aim(fov);              // сцена сменила форму (полный экран)
+    camera.fov = fov + Fx.fovBoost;
     camera.updateProjectionMatrix();
   },
 };
