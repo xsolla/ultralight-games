@@ -439,6 +439,12 @@ const Game = {
 
   demo: { gateZ: null, targetX: VP_X },
 
+  // Visible logical x-range. The 800x600 play area is always fully shown and
+  // centered; on a landscape screen the canvas is wider than 4:3 and the
+  // scenery (sky, skyline, buildings, ground) continues into x < 0 and
+  // x > CANVAS_W. Set by resizeCanvas(); 0..CANVAS_W on a 4:3 or portrait screen.
+  view: { x0: 0, x1: CANVAS_W },
+
   lastTime: null,
 };
 
@@ -454,7 +460,7 @@ function drawRoad(ctx) {
   skyGrad.addColorStop(0.12, rgbStr(skyC.horizon));
   skyGrad.addColorStop(1,    rgbStr(shadeRgb(skyC.horizon, 0.28)));
   ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  ctx.fillRect(Game.view.x0, 0, Game.view.x1 - Game.view.x0, CANVAS_H);
 
   ctx.save();
   ctx.beginPath();
@@ -495,7 +501,7 @@ function isSkyPoint(x, y) {
 function resetStar(star) {
   let x, y, tries = 0;
   do {
-    x = skyRand(0, CANVAS_W);
+    x = skyRand(Game.view.x0, Game.view.x1);
     y = skyRand(0, STAR_SKY_H);
   } while (!isSkyPoint(x, y) && ++tries < 8);
   star.x         = x;
@@ -535,7 +541,7 @@ function spawnComet() {
   const vx    = (fromLeft ? 1 : -1) * COMET_SPEED;
   const vy     = slope * COMET_SPEED;
   Game.sky.comet = {
-    x:  fromLeft ? -40 : CANVAS_W + 40,
+    x:  fromLeft ? Game.view.x0 - 40 : Game.view.x1 + 40,
     y:  y0,
     vx, vy,
     emitAccum: 0,
@@ -584,7 +590,7 @@ function updateSky(dt) {
     }
 
     const margin = 50;
-    if (c.x < -margin || c.x > CANVAS_W + margin || c.y > CANVAS_H + margin) {
+    if (c.x < Game.view.x0 - margin || c.x > Game.view.x1 + margin || c.y > CANVAS_H + margin) {
       sky.comet = null;
     }
   } else {
@@ -709,12 +715,13 @@ function drawFarSkyline(ctx) {
   const off    = ((scroll % FAR_SKYLINE_SPACING) + FAR_SKYLINE_SPACING) % FAR_SKYLINE_SPACING;
   const base   = Math.floor(scroll / FAR_SKYLINE_SPACING);
   const tint   = rgbStr(shadeRgb(currentSkyColors().horizon, 0.34));
-  const cols   = Math.ceil(CANVAS_W / FAR_SKYLINE_SPACING) + 2;
+  const iMin   = Math.floor(Game.view.x0 / FAR_SKYLINE_SPACING) - 1;
+  const iMax   = Math.ceil (Game.view.x1 / FAR_SKYLINE_SPACING) + 1;
 
   ctx.save();
   ctx.globalAlpha = FAR_SKYLINE_ALPHA;
   ctx.fillStyle   = tint;
-  for (let i = -1; i <= cols; i++) {
+  for (let i = iMin; i <= iMax; i++) {
     const idx = base + i;
     const x   = i * FAR_SKYLINE_SPACING - off;
     const w   = FAR_SKYLINE_SPACING * (0.55 + farHash(idx * 2.3) * 0.4);
@@ -1653,18 +1660,21 @@ function drawHUD(ctx) {
 const canvas = document.getElementById('gameCanvas');
 const ctx    = canvas.getContext('2d');
 
-// ─── Backing-store resolution ───────────────────────────────────────────────
-// CSS sizes #game-root (and this canvas, at 100% of it) to a 4:3 box that fits
-// the viewport; see the --u notes in index.html. What changes here is the
-// canvas's BACKING STORE, which is sized to the real device pixels the element
-// covers, so the game renders at native resolution instead of being upscaled
-// from a fixed 800x600 bitmap.
+// ─── Backing-store resolution and view width ────────────────────────────────
+// CSS sizes #game-root (and this canvas, at 100% of it): the full window on a
+// landscape screen, a 4:3 box on a portrait one; see the --u notes in
+// index.html. The logical view is always CANVAS_H tall and at least CANVAS_W
+// wide; any extra width is split evenly left and right of the 800x600 play
+// area, which stays centered (Game.view). The canvas's BACKING STORE is sized
+// to the real device pixels the element covers, so the game renders at native
+// resolution instead of being upscaled.
 //
-// No drawing code changes: the base transform below maps the 800x600 logical
-// space onto the larger buffer. Safe because nothing in this file resets the
-// transform (the only translate/rotate uses are inside save/restore pairs), no
-// gradient is cached across frames, and clientToCanvasX() already derives its
-// mapping from getBoundingClientRect().
+// Gameplay code is unchanged: the base transform below maps logical x = 0 to
+// the left edge of the centered play area, so everything still draws in
+// 800x600 coordinates and only the scenery reads Game.view. Safe because
+// nothing in this file resets the transform (the only translate/rotate uses
+// are inside save/restore pairs), no gradient is cached across frames, and
+// clientToCanvasX() maps through the same view.
 //
 // Capped because this is the most stroke-heavy renderer of the four games
 // (hundreds of procedurally drawn figures per frame); past 2x the fill-rate cost
@@ -1673,16 +1683,25 @@ const MAX_BACKING_SCALE = 2;
 
 function resizeCanvas() {
   const rect = canvas.getBoundingClientRect();
+  const cssW = rect.width  || CANVAS_W;
+  const cssH = rect.height || CANVAS_H;
+  const viewW = Math.max(CANVAS_W, CANVAS_H * cssW / cssH);
+  const ox    = (viewW - CANVAS_W) / 2;
+  Game.view.x0 = -ox;
+  Game.view.x1 = CANVAS_W + ox;
+
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const k = Math.min(((rect.width || CANVAS_W) / CANVAS_W) * dpr, MAX_BACKING_SCALE);
-  const bw = Math.max(1, Math.round(CANVAS_W * k));
+  const k = Math.min((cssH / CANVAS_H) * dpr, MAX_BACKING_SCALE);
+  const bw = Math.max(1, Math.round(viewW * k));
   const bh = Math.max(1, Math.round(CANVAS_H * k));
   if (canvas.width !== bw || canvas.height !== bh) {
     canvas.width  = bw;
     canvas.height = bh;
   }
-  // Setting width/height resets the context, so (re)apply the logical scale.
-  ctx.setTransform(bw / CANVAS_W, 0, 0, bh / CANVAS_H, 0, 0);
+  // Setting width/height resets the context, so (re)apply the logical scale,
+  // shifted so logical x = 0 is the left edge of the centered play area.
+  const sx = bw / viewW;
+  ctx.setTransform(sx, 0, 0, bh / CANVAS_H, ox * sx, 0);
 }
 
 const Input = { left: false, right: false, mouseDown: false, mouseX: 0 };
@@ -1816,9 +1835,12 @@ document.getElementById('soundBtn').addEventListener('click', () => { cycleMuteS
 if (exitBtn) exitBtn.addEventListener('click', () => { playSound('button'); startTitleDemo(); });
 if (fullscreenBtn) fullscreenBtn.addEventListener('click', () => { playSound('button'); toggleFullscreen(); });
 
+// Client px -> logical x, through the same view resizeCanvas() set up. Points
+// in the side scenery map outside 0..CANVAS_W, which steering handles naturally.
 function clientToCanvasX(clientX) {
   const rect = canvas.getBoundingClientRect();
-  return (clientX - rect.left) * (CANVAS_W / rect.width);
+  const v = Game.view;
+  return v.x0 + (clientX - rect.left) * ((v.x1 - v.x0) / rect.width);
 }
 
 window.addEventListener('keydown', e => {
@@ -2124,7 +2146,7 @@ function demoSteer() {
 function drawGameOver(ctx) {
   ctx.save();
   ctx.fillStyle = 'rgba(8, 8, 15, 0.78)';
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  ctx.fillRect(Game.view.x0, 0, Game.view.x1 - Game.view.x0, CANVAS_H);
 
   ctx.textAlign    = 'center';
   ctx.textBaseline = 'middle';

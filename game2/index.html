@@ -19,21 +19,21 @@
     }
 
     /* --u is one logical game pixel (the game is authored at 800x600) expressed
-       in real CSS px. #game-root is a 4:3 box that fits the viewport (limited by
-       width OR height) and never exceeds 1200x900 — the same box the other games
-       size their canvas to. Every overlay dimension below is written as
+       in real CSS px: the 800x600 play area is the largest 4:3 box that fits the
+       window, with no size cap. Every overlay dimension below is written as
        calc(N * var(--u)), so the DOM layer tracks the canvas at any size through
        plain layout, with no transform on the subtree. */
-    :root { --u: calc(min(100vw, 133.3333vh, 1200px) / 800); }
-    /* Fullscreen (the HUD toggle fullscreens <html>, see toggleFullscreen in
-       game.js). Same centered 4:3 box, uncapped so it fills the display; body's
-       flex centering letterboxes it on non-4:3 screens. */
-    html:fullscreen { --u: calc(min(100vw, 133.3333vh) / 800); }
+    :root { --u: calc(min(100vw, 133.3333vh) / 800); }
 
+    /* Landscape: #game-root is the whole window. The play area stays centered
+       and the scenery fills the sides (see resizeCanvas / Game.view in game.js).
+       Portrait: #game-root is a 4:3 box (height 75vw), letterboxed above and
+       below by body's flex centering. Fullscreen needs no rule of its own: the
+       HUD toggle fullscreens <html>, so the viewport simply becomes the screen. */
     #game-root {
       position: relative;
-      width: calc(800 * var(--u));
-      height: calc(600 * var(--u));
+      width: 100vw;
+      height: min(100vh, 75vw);
       flex: none;
     }
     /* The backing store is sized to the real pixels this element covers by
@@ -193,7 +193,8 @@
     /* HUD icon buttons. Geometry and colors mirror the other games in this repo
        (game3/js/render.js is the reference): 30x30, radius 8, stacked vertically
        28 in from the right edge, sound above exit with a 6 gap — all in logical
-       game pixels, so they land on the same coordinates as canvas pixels. */
+       game pixels. They are placed against #game-root, so on a landscape screen
+       they sit in the window's corner rather than the play area's. */
     #soundBtn, #exitBtn, #fullscreenBtn {
       position: absolute;
       right: calc(28 * var(--u));
@@ -233,8 +234,9 @@
       display: block;
     }
 
-    /* Xsolla wordmark, top-left of the title screen. Mirrors the HUD button
-       column on the right: same 28 inset, same y. */
+    /* Xsolla wordmark, top-left of the title screen (the window's corner on a
+       landscape screen). Mirrors the HUD button column on the right: same 28
+       inset, same y. */
     #titleLogo {
       position: absolute;
       left: calc(28 * var(--u));

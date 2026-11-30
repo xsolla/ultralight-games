@@ -22,8 +22,9 @@
 ## Canvas & Rendering
 - Native resolution: **800×600** (fixed — do not change)
 - All game logic, collision, drawing and positioning use **800×600 logical coordinates only**
-- `#game-root` is a 4:3 box sized by CSS to fit the viewport, capped at 1200×900 (uncapped in fullscreen); the canvas fills it at 100%
-- `--u` in `index.html` is one logical pixel in CSS px (`min(100vw, 133.33vh, 1200px) / 800`); every DOM overlay size is written as `calc(N * var(--u))` so the HTML layer tracks the canvas
+- **Landscape** screens: `#game-root` (and the canvas, at 100% of it) fills the whole window. The 800×600 play area is the largest 4:3 box that fits, centered; the scenery (sky, stars, comets, far skyline, buildings, ground) continues into the side areas. **Portrait** screens: `#game-root` is a 4:3 box, letterboxed above and below. No size cap in either case
+- `Game.view = { x0, x1 }` is the visible logical x-range, set by `resizeCanvas()` (`0..800` on 4:3/portrait, e.g. `-134..934` on 16:9). The base `setTransform` shifts logical x = 0 to the play area's left edge, so gameplay code still draws in 800×600 coordinates; only scenery that must reach the screen edges reads `Game.view`. `clientToCanvasX()` maps through the same view
+- `--u` in `index.html` is one logical pixel in CSS px (`min(100vw, 133.33vh) / 800`); every DOM overlay size is written as `calc(N * var(--u))` so the HTML layer tracks the canvas. The HUD buttons and Xsolla logo are positioned against `#game-root`, so on landscape screens they sit in the window corners; the canvas-drawn distance/count HUD stays at the play area's top-left
 - Do NOT scale the page with a CSS `transform` (the old `scale.js`): it was the suspected cause of the iframe lagging visibly when dragged in the overlay host, and no other game in the repo does it
 - `resizeCanvas()` sizes the canvas **backing store** to the real device pixels it covers (DPR capped at 2) and applies a base `setTransform` mapping 800×600 onto it, so no `image-rendering` hint is used
 
