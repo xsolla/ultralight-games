@@ -183,9 +183,46 @@ dependencies, and balance intent get a line. Self-evident code gets nothing.
 ## 5. Rendering, scaling, and coordinate space
 
 **Logical resolution is `360 × 640`** — `CANVAS_W` / `CANVAS_H` in `constants.js`,
-keeping the reference game's names — exactly 9:16. All gameplay math, entity
-positions, speeds, and hitboxes are in logical px. Never read `canvas.width` in game
-logic; it is the backing-store size, not the coordinate space.
+keeping the reference game's names — exactly 9:16, except in fill mode (below). All
+gameplay math, entity positions, speeds, and hitboxes are in logical px. Never read
+`canvas.width` in game logic; it is the backing-store size, not the coordinate space.
+
+**Fill mode: fullscreen on a portrait screen gets a bigger playfield.** When
+`document.fullscreenElement` (or the webkit one) is set *and* the viewport matches
+`(orientation: portrait)`, the canvas covers the whole screen (`100vw × 100vh`, no
+aspect ratio) instead of sitting in a 9:16 box, and the logical field grows to the
+screen's shape. Everywhere else — windowed in any orientation, or fullscreen on a
+landscape screen — it is the 9:16 box and exactly `360 × 640`, as before.
+
+- `BASE_W` / `BASE_H` (`360 × 640`) are the fixed **design** field; `CANVAS_W` /
+  `CANVAS_H` are **`let`s holding the live field**, written only by
+  `Game.resizeCanvas()`. It grows *one* axis from the element's measured backing
+  size: a screen taller than 9:16 keeps width 360 and gets `H = 360 · bh / bw`; a
+  wider one (a 3:4 tablet) keeps height 640 and gets `W = 640 · bw / bh`. So the scale
+  stays uniform, nothing is stretched, and speeds, sizes and rules are untouched — the
+  player simply sees and flies in more space.
+- **Read `CANVAS_W` / `CANVAS_H` when the code runs; never cache a value derived from
+  them at load time.** Proportions are stored as fractions and applied at use
+  (`DIVE_AIM_DEPTH`, `CHAIN_SOLVE_Y` in `spawner.js`); caches are keyed on the size
+  (`bgGradient` in `render.js`, the god-ray gradient in `ambiance.js`). A number that
+  belongs to the 9:16 *design* is laid out against `BASE_W` / `BASE_H` and offset to
+  the live edge: the score ECG is right-anchored with the button row, and the title
+  screen's column is centred vertically by `menuColumnDy()`. The wordmark and HUD stay
+  pinned to the real top corners.
+- The origin is the top-left corner in every shape, so when the field changes shape
+  mid-run (`Game.onFieldResize`) the world stays put and only the edges move: the ship
+  is clamped back into the playfield, the pointer into the field, and the starfield
+  and bokeh are re-seeded with counts scaled by area (`fieldAreaScale()`) so density
+  holds. Enemies, shots and rocks left outside leave through ordinary culling.
+- `Game.isFillMode()` and the media-query block at the bottom of `styles.css` must
+  test the same condition. The size is read off the element's *measured* box, so a
+  frame on which the CSS lags the mode still measures 9:16 and yields `360 × 640`.
+- **Testing hook:** `?fill` on the page URL adds `html.fill-preview`, which both the
+  CSS and `isFillMode()` treat as fullscreen — so fill mode can be checked in a
+  portrait iframe or window without real fullscreen. From the console:
+  `document.documentElement.classList.add('fill-preview'); Game.resizeCanvas()`.
+- Fullscreen already lifts the 540 px width cap, so in either fullscreen layout the
+  backing store can exceed the 3× scale §6 sizes the sprites for (a big tablet).
 
 **Hybrid sharp scaling** — one canvas, two treatments:
 
@@ -193,9 +230,11 @@ logic; it is the backing-store size, not the coordinate space.
   (`<canvas id="game" width="360" height="640">`); `css/styles.css` sizes the *element*
   responsively with `width: min(100vw, 56.25vh)` + `aspect-ratio: 9 / 16`. No wrapper
   divs and no `object-fit` — the element *is* the 9:16 image, centred by `body`'s flex,
-  which letterboxes it on other aspect ratios for free.
+  which letterboxes it on other aspect ratios for free. (Fill mode, above, is the one
+  exception: there the element is the whole screen.)
 - `resizeCanvas()` in `game.js` rebuilds the **backing store** at real device pixels:
-  `dpr = min(devicePixelRatio, 2)`, `bw = round(cssW * dpr)`, then
+  `dpr = min(devicePixelRatio, 2)`, `bw = round(cssW * dpr)`, sets the live logical
+  size (fill mode, above), then
   `ctx.setTransform(bw / CANVAS_W, 0, 0, bh / CANVAS_H, 0, 0)` — because assigning
   `canvas.width` resets the context. Everything else draws in logical coordinates.
 - **HUD, text, buttons, cards, particles: vector-drawn**, so they render at full
@@ -208,8 +247,9 @@ logic; it is the backing-store size, not the coordinate space.
   fire before layout has settled on the new box (otherwise exiting fullscreen leaves
   the backing store at its fullscreen size).
 - **Fullscreen targets `<html>`, not the canvas**, so the CSS box rules above keep
-  doing the fitting. Guard the `requestFullscreen()` rejection that happens when an
-  embedding page withholds `allow="fullscreen"`.
+  doing the fitting — including the switch to fill mode on a portrait screen. Guard
+  the `requestFullscreen()` rejection that happens when an embedding page withholds
+  `allow="fullscreen"`.
 
 **Every control is canvas-drawn — there are no DOM buttons.** Play, difficulty picker,
 ship picker, Retry, records OK, and the in-game HUD toggles (sound, fullscreen, end

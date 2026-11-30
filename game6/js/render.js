@@ -180,8 +180,11 @@ const ECG_BEAT_VERTEX = 5;
 const HUD_SCRIM_HOLD = 68;
 const HUD_SCRIM_H    = 98;
 
-let bgGradient = null;        // built once; CANVAS_W/H never change
-let hudScrim = null;          // ditto
+// Built once per field height. CANVAS_H changes only when fill mode is entered
+// or left (constants.js), so the gradient is rebuilt then and never per frame.
+let bgGradient = null;
+let bgGradientH = 0;          // the CANVAS_H bgGradient was built for
+let hudScrim = null;          // built once; its geometry is all constants
 
 function drawScene(ctx, game) {
   // The background fill sits OUTSIDE the shake on purpose: it is a full-bleed
@@ -285,7 +288,8 @@ function shakeOffset(game) {
 }
 
 function drawBackground(ctx) {
-  if (!bgGradient) {
+  if (!bgGradient || bgGradientH !== CANVAS_H) {
+    bgGradientH = CANVAS_H;
     bgGradient = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
     bgGradient.addColorStop(0, COLORS.bgTop);
     bgGradient.addColorStop(1, COLORS.bgBottom);
@@ -950,12 +954,15 @@ function drawHullCaption(ctx, p) {
 function drawScore(ctx, game) {
   const dead = game.player.dead;
   const traceW = HUD_SCORE.W * HUD_SCORE.TRACE;
+  // Right-anchored: X is laid out on the 360-wide design, and a field widened
+  // by fill mode moves the readout with the button row above it.
+  const scoreX = HUD_SCORE.X + (CANVAS_W - BASE_W);
   // Phase of the current beat: 1 the instant a point lands, decaying to 0 just
   // before the next one. The same counter game.js pays out on.
   const beat = dead ? 0 : 1 - game.scoreMs / SCORE_TICK_MS;
 
   const pts = ECG_TRACE.map(([x, y]) => [
-    HUD_SCORE.X + x * traceW,
+    scoreX + x * traceW,
     // Flatlined: every point collapses onto the isoline, so the same polyline
     // draws both states and there is no second path to keep in sync.
     HUD_SCORE.Y + (dead ? 0.5 : y) * HUD_SCORE.H,
@@ -1015,7 +1022,7 @@ function drawScore(ctx, game) {
   const pop = game.scorePopMs / SCORE_POP_MS;
   const scale = 1 + HUD_SCORE.POP * pop * pop;
   const cy = HUD_SCORE.Y + HUD_SCORE.H * 0.5;
-  ctx.translate(HUD_SCORE.X + HUD_SCORE.W, cy);
+  ctx.translate(scoreX + HUD_SCORE.W, cy);
   ctx.scale(scale, scale);
   ctx.font = `700 15px ${FONT}`;
   ctx.textAlign = 'right';

@@ -2,16 +2,32 @@
 // constants.js — cross-cutting tunables (canvas size, palette, timings).
 // Subsystem-local knobs live at the top of their own module instead: star
 // layers in ambiance.js, movement/turbo in player.js, frame rects in atlas.js.
-// All positioning assumes the fixed 360x640 logical canvas.
+// Positioning is in logical px on a 360x640 canvas — except in fill mode, below.
 // ============================================================================
 
-const CANVAS_W = 360;
-const CANVAS_H = 640;
+// The design field: 9:16, and what every layout number in the game is laid out
+// against. Never changes.
+const BASE_W = 360;
+const BASE_H = 640;
+
+// The LIVE logical field. BASE_W x BASE_H everywhere except FILL MODE —
+// fullscreen on a portrait screen — where styles.css stretches the element over
+// the whole screen and Game.resizeCanvas() grows ONE axis to the screen's shape:
+// a screen taller than 9:16 keeps the width and gains height, a wider one keeps
+// the height and gains width. Scale and speeds are untouched, so the player
+// genuinely sees and flies in more space.
+//
+// `let`, and written by resizeCanvas() alone. So anything that reads them must
+// read them when it runs, never cache a value derived from them at load time —
+// a layout number that belongs to the 9:16 design is BASE_W/BASE_H instead.
+let CANVAS_W = BASE_W;
+let CANVAS_H = BASE_H;
 
 // Backing store cap. devicePixelRatio is clamped to this, and styles.css caps
 // the element at 540px wide, so the backing store never exceeds 1080x1920 —
 // a 3x scale over logical space, which is where the ship sprites sit at ~1:1
-// with their atlas pixels. See the note in styles.css.
+// with their atlas pixels. See the note in styles.css. (Fullscreen lifts the
+// 540px cap, so there the ceiling is the screen itself.)
 const MAX_DPR = 2;
 
 // Playfield inset the ship cannot leave, in logical px. Generous at the bottom

@@ -220,12 +220,21 @@ const Game = {
     this.canvas = document.getElementById('game');
     this.ctx = this.canvas.getContext('2d');
 
+    // Testing hook: `?fill` on the URL lays the game out in fill mode without
+    // real fullscreen, so it can be checked in an iframe or a resized window.
+    // Still portrait-only, like the real thing. See styles.css.
+    if (new URLSearchParams(location.search).has('fill')) {
+      document.documentElement.classList.add('fill-preview');
+    }
+
     this.resizeCanvas();
     window.addEventListener('resize', () => this.resizeCanvas());
     window.addEventListener('orientationchange', () => this.resizeCanvas());
     // Entering/leaving fullscreen changes the viewport, so the 9:16 box changes
-    // size and the backing store has to be rebuilt. The event can fire before
-    // layout has settled on the new box, so re-measure next frame too.
+    // size — or, on a portrait screen, the element enters or leaves fill mode
+    // and the logical field changes shape — and the backing store has to be
+    // rebuilt. The event can fire before layout has settled on the new box, so
+    // re-measure next frame too.
     const onFullscreenChange = () => {
       this.resizeCanvas();
       requestAnimationFrame(() => this.resizeCanvas());
@@ -364,10 +373,32 @@ const Game = {
   resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     const rect = this.canvas.getBoundingClientRect();
-    const bw = Math.max(1, Math.round((rect.width || CANVAS_W) * dpr));
-    const bh = Math.max(1, Math.round((rect.height || CANVAS_H) * dpr));
+    const bw = Math.max(1, Math.round((rect.width || BASE_W) * dpr));
+    const bh = Math.max(1, Math.round((rect.height || BASE_H) * dpr));
     if (this.canvas.width !== bw) this.canvas.width = bw;
     if (this.canvas.height !== bh) this.canvas.height = bh;
+
+    // The logical field. Outside fill mode it is exactly the 9:16 design. In it,
+    // the axis the screen has MORE of than 9:16 grows to match the element, and
+    // the other stays at its base — so one logical px is the same size on both
+    // axes and nothing the game draws is stretched. Derived from the element's
+    // measured box rather than from the screen, so a frame on which the CSS has
+    // not caught up with the mode yet still measures 9:16 and yields 360x640.
+    const oldW = CANVAS_W, oldH = CANVAS_H;
+    if (this.isFillMode() && rect.width && rect.height) {
+      if (bh * BASE_W >= bw * BASE_H) {
+        CANVAS_W = BASE_W;
+        CANVAS_H = BASE_W * bh / bw;
+      } else {
+        CANVAS_H = BASE_H;
+        CANVAS_W = BASE_H * bw / bh;
+      }
+    } else {
+      CANVAS_W = BASE_W;
+      CANVAS_H = BASE_H;
+    }
+    if (CANVAS_W !== oldW || CANVAS_H !== oldH) this.onFieldResize();
+
     // Setting width/height resets the context, so (re)apply the logical scale
     // and the smoothing mode every time.
     this.ctx.setTransform(bw / CANVAS_W, 0, 0, bh / CANVAS_H, 0, 0);
@@ -375,6 +406,32 @@ const Game = {
     // smoothed drawImage is enough — no mip chain needed.
     this.ctx.imageSmoothingEnabled = true;
     this.ctx.imageSmoothingQuality = 'high';
+  },
+
+  // Fill mode — the canvas covers the whole screen instead of sitting in a 9:16
+  // box. The SAME condition as the media-query block at the bottom of
+  // styles.css, including its `fill-preview` testing hook; the two must agree,
+  // or the field would be one shape and the element another.
+  isFillMode() {
+    if (!window.matchMedia('(orientation: portrait)').matches) return false;
+    return this.isFullscreen() ||
+           document.documentElement.classList.contains('fill-preview');
+  },
+
+  // The logical field changed shape: fill mode entered or left, or the screen
+  // turned inside it. The origin is the top-left corner in every shape, so the
+  // world stays exactly where it was and only the edges move. Enemies, shots,
+  // rocks and bubbles are left alone — whatever is now outside the field leaves
+  // through the ordinary culling. The ship cannot be left outside, so it is
+  // clamped back in now rather than on its next update, which the title screen
+  // and a finished run never reach. The ambient layers are re-seeded because
+  // they were scattered over the old area and their density has to hold.
+  onFieldResize() {
+    Stars.init();
+    Bokeh.init();
+    if (this.player) clampToPlayfield(this.player);
+    this.pointer.x = clamp(this.pointer.x, 0, CANVAS_W);
+    this.pointer.y = clamp(this.pointer.y, 0, CANVAS_H);
   },
 
   // ---- Input --------------------------------------------------------------

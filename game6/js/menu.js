@@ -17,9 +17,10 @@
 // ============================================================================
 
 // ---- Layout ----------------------------------------------------------------
-// All logical px on the 360x640 field. The vertical order is the order the
-// player reads it in: what the game is, what they will fly, how hard it will
-// be, and then the one control that starts it.
+// All logical px on the 360x640 design field (menuColumnDy places it in a
+// taller fill-mode one). The vertical order is the order the player reads it
+// in: what the game is, what they will fly, how hard it will be, and then the
+// one control that starts it.
 //
 // BTN_W is the spine of the whole column — the difficulty row, START and HIGH
 // SCORES are all exactly this wide and centred, so three controls of three
@@ -83,6 +84,15 @@ const MENU = {
 // grown boxes of two neighbours would meet and the left one would win a tap
 // aimed at the gap between them.
 const MENU_BTN_SLOP = 3;
+
+// The column's vertical offset. Every *_Y above is laid out on the 640-tall
+// design field; a taller fill-mode field (constants.js) centres the column in
+// it rather than leaving it hanging from the top, the same way CANVAS_W / 2
+// centres it across a wider one. 0 outside fill mode. The wordmark is NOT in
+// the column — it answers to the HUD button row, which keeps its corner.
+function menuColumnDy() {
+  return (CANVAS_H - BASE_H) / 2;
+}
 
 // ---- Skin ------------------------------------------------------------------
 // Appearance only; the palette itself stays in constants.js. The accent is
@@ -228,6 +238,7 @@ function drawXsollaLogo(ctx, x, y, w) {
 // dispatches on a field rather than parsing an id string.
 function menuButtonRects() {
   const x = (CANVAS_W - MENU.BTN_W) / 2;
+  const dy = menuColumnDy();
   const n = DIFFICULTIES.length;
   const pillW = (MENU.BTN_W - (n - 1) * MENU.DIFF_GAP) / n;
 
@@ -236,12 +247,12 @@ function menuButtonRects() {
     kind: 'diff',
     i,
     x: x + i * (pillW + MENU.DIFF_GAP),
-    y: MENU.DIFF_Y,
+    y: MENU.DIFF_Y + dy,
     w: pillW,
     h: MENU.DIFF_H,
   }));
-  rects.push({ id: 'start', kind: 'start', x, y: MENU.START_Y, w: MENU.BTN_W, h: MENU.START_H });
-  rects.push({ id: 'records', kind: 'records', x, y: MENU.SCORES_Y, w: MENU.BTN_W, h: MENU.SCORES_H });
+  rects.push({ id: 'start', kind: 'start', x, y: MENU.START_Y + dy, w: MENU.BTN_W, h: MENU.START_H });
+  rects.push({ id: 'records', kind: 'records', x, y: MENU.SCORES_Y + dy, w: MENU.BTN_W, h: MENU.SCORES_H });
   return rects;
 }
 
@@ -327,7 +338,7 @@ function drawMenuHero(ctx, game) {
 // these are pictures, not entities, and have no state of their own.
 function drawMenuShip(ctx, time, shipIdx, slot) {
   const x = CANVAS_W / 2 + slot.dx;
-  const y = MENU.SHIP_Y + slot.dy + MENU.SHIP_BOB *
+  const y = MENU.SHIP_Y + menuColumnDy() + slot.dy + MENU.SHIP_BOB *
             Math.sin(((time / 1000) * MENU.SHIP_BOB_HZ + slot.phase) * TAU);
 
   ctx.save();
@@ -349,6 +360,7 @@ function drawMenuTitle(ctx, time) {
   const pulse = 0.5 + 0.5 * Math.sin((time / 1000) * TAU * MENU.TITLE_PULSE_HZ);
 
   ctx.save();
+  ctx.translate(0, menuColumnDy());
   ctx.textBaseline = 'middle';
 
   ctx.font = `800 ${MENU.TITLE_SIZE}px ${FONT}`;
@@ -372,14 +384,14 @@ function drawMenuTitle(ctx, time) {
   g.addColorStop(0.5, 'rgba(127, 212, 255, 0.45)');
   g.addColorStop(1, 'rgba(127, 212, 255, 0)');
   ctx.fillStyle = g;
-  ctx.fillRect((CANVAS_W - MENU.RULE_W) / 2, MENU.RULE_Y, MENU.RULE_W, 1);
+  ctx.fillRect((CANVAS_W - MENU.RULE_W) / 2, MENU.RULE_Y + menuColumnDy(), MENU.RULE_W, 1);
 }
 
 function drawMenuButtons(ctx, game) {
   ctx.textBaseline = 'middle';
   ctx.font = `700 9px ${FONT}`;
   ctx.fillStyle = COLORS.hudDim;
-  drawTracked(ctx, 'DIFFICULTY', CANVAS_W / 2, MENU.DIFF_LABEL_Y, 2.4);
+  drawTracked(ctx, 'DIFFICULTY', CANVAS_W / 2, MENU.DIFF_LABEL_Y + menuColumnDy(), 2.4);
 
   for (const r of menuButtonRects()) {
     const hot = game.menuHover === r.id;
@@ -452,7 +464,7 @@ function drawMenuHint(ctx) {
   ctx.fillStyle = COLORS.hudDim;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(MENU_HINT, CANVAS_W / 2, MENU.HINT_Y);
+  ctx.fillText(MENU_HINT, CANVAS_W / 2, MENU.HINT_Y + menuColumnDy());
 }
 
 // ---- Records card ----------------------------------------------------------

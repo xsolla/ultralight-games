@@ -151,8 +151,9 @@ const CROSS_Y_MAX = 0.46;
 // How a spawn is pointed at the player. This is aim, not tracking: it is
 // resolved once at birth from the player's position at that instant, so the
 // paths stay pure functions of age and the attack stays dodgeable.
-const DIVE_AIM_DEPTH  = CANVAS_H * 0.78; // depth at which a dive should arrive
-                                         // over the player's column
+const DIVE_AIM_DEPTH  = 0.78;            // depth at which a dive should arrive
+                                         // over the player's column, as a
+                                         // fraction of the LIVE canvas height
 const DIVE_AIM_JITTER = 0.30;            // radians of noise on that aim, so a
                                          // rank fans out instead of funnelling
 const DIVE_ANG_MAX    = 0.75;            // hard cap off vertical (~43 deg) —
@@ -171,7 +172,8 @@ const CHAIN_STEP_MS = 8;
 const CHAIN_MAX_MS = 30000;
 // Depth at which a chain's spacing is solved — see chainAgeOffsets. Mid-screen,
 // so the chain is at its tidiest right where the player is dealing with it.
-const CHAIN_SOLVE_Y = CANVAS_H * 0.45;
+// A fraction of the LIVE canvas height, applied when a chain is solved.
+const CHAIN_SOLVE_Y = 0.45;
 
 // Trickle path mix. Weights are relative; the sum is arbitrary.
 //
@@ -207,7 +209,7 @@ const PATH_SETUP = {
     // Still not homing — the angle is fixed at birth and never updated, so it
     // stays readable and dodgeable (CLAUDE.md 10).
     ang: clamp(
-      Math.atan2(c.targetX - c.x0, DIVE_AIM_DEPTH) +
+      Math.atan2(c.targetX - c.x0, CANVAS_H * DIVE_AIM_DEPTH) +
         (Math.random() - 0.5) * DIVE_AIM_JITTER,
       -DIVE_ANG_MAX, DIVE_ANG_MAX),
   }),
@@ -569,8 +571,9 @@ function pickFormation() {
 function chainAgeOffsets(pathKey, params, gapPx, count) {
   const fn = PATHS[pathKey];
 
+  const solveY = CANVAS_H * CHAIN_SOLVE_Y;
   let ref = 0;
-  while (ref < CHAIN_MAX_MS && fn(ref, params).y < CHAIN_SOLVE_Y) ref += CHAIN_STEP_MS;
+  while (ref < CHAIN_MAX_MS && fn(ref, params).y < solveY) ref += CHAIN_STEP_MS;
 
   const offsets = [0];
   let t = ref, acc = 0;

@@ -27,13 +27,25 @@ const STAR_TWINKLE_RATE = 0.0022;  // radians per ms
 const STAR_STREAK_MS    = 26;      // motion-blur length as a slice of travel time
 const STAR_WARM_CHANCE  = 0.18;    // rest split between cool and neutral white
 
+// How many times the 360x640 design area the live field covers — 1 except in
+// fill mode (constants.js). The layer counts here are per DESIGN area, and
+// scaling them by this keeps a bigger field as dense as the 9:16 one rather
+// than spreading the same handful of points thinner.
+function fieldAreaScale() {
+  return (CANVAS_W * CANVAS_H) / (BASE_W * BASE_H);
+}
+
 const Stars = {
   list: [],
 
+  // Re-run by Game.onFieldResize when the field changes shape, so it seeds
+  // whatever area is live at the time.
   init() {
     this.list = [];
+    const area = fieldAreaScale();
     STAR_LAYERS.forEach((layer, li) => {
-      for (let i = 0; i < layer.count; i++) {
+      const count = Math.round(layer.count * area);
+      for (let i = 0; i < count; i++) {
         this.list.push({
           li,
           x: Math.random() * CANVAS_W,
@@ -150,7 +162,8 @@ const RAY_SRC_X  = 0.50;   // source position, as a fraction of the canvas
 const RAY_SRC_Y  = -0.06;  // just off the top edge, so the fan has already
                            // spread by the time it enters the frame
 const RAY_COUNT  = 13;
-const RAY_LEN    = 680;    // logical px — clears the bottom edge from up there
+const RAY_LEN    = 680;    // logical px — clears the bottom edge from up there;
+                          // stretched with a field taller than 640 (fill mode)
 const RAY_SPREAD = 64;     // degrees either side of straight down
 const RAY_W_MIN  = 4;      // half-width at the FAR end, logical px
 const RAY_W_MAX  = 17;
@@ -171,6 +184,7 @@ const RAY_BLOOM_A = 0.30;
 const Rays = {
   list: [],
   grad: null,
+  gradLen: 0,      // the ray length `grad` was built for
 
   init() {
     this.list = [];
@@ -206,11 +220,16 @@ const Rays = {
                   -RAY_BLOOM_R, -RAY_BLOOM_R, RAY_BLOOM_R * 2, RAY_BLOOM_R * 2);
 
     // ONE gradient serves every shaft: each is filled inside its own rotated
-    // frame with the ray running down local +y, so the same 0..RAY_LEN ramp is
+    // frame with the ray running down local +y, so the same 0..len ramp is
     // correct for all of them and none of them rebuilds it. It is built on
     // first draw rather than in init() because init() has no context to ask.
-    if (!this.grad) {
-      this.grad = ctx.createLinearGradient(0, 0, 0, RAY_LEN);
+    //
+    // The length follows the field's height, so a taller fill-mode field is lit
+    // to its bottom too; the gradient is rebuilt only when that changes.
+    const len = RAY_LEN * Math.max(1, CANVAS_H / BASE_H);
+    if (!this.grad || this.gradLen !== len) {
+      this.gradLen = len;
+      this.grad = ctx.createLinearGradient(0, 0, 0, len);
       // Starts at zero alpha so the shafts emerge OUT of the bloom instead of
       // meeting it at a hard bright cap across their bases.
       this.grad.addColorStop(0.00, `rgba(${RAY_TINT}, 0)`);
@@ -233,8 +252,8 @@ const Rays = {
       ctx.beginPath();
       ctx.moveTo(-w * 0.16, 0);
       ctx.lineTo(w * 0.16, 0);
-      ctx.lineTo(w, RAY_LEN);
-      ctx.lineTo(-w, RAY_LEN);
+      ctx.lineTo(w, len);
+      ctx.lineTo(-w, len);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
@@ -278,7 +297,9 @@ const Bokeh = {
     this.list = [];
     // Seeded across the whole height, not at the top: the layer has to look
     // like it has always been falling on the frame the menu first appears.
-    for (let i = 0; i < BOKEH_COUNT; i++) this.list.push(makeBokeh(Math.random() * CANVAS_H));
+    // Per design area, like the star layers — see fieldAreaScale.
+    const count = Math.round(BOKEH_COUNT * fieldAreaScale());
+    for (let i = 0; i < count; i++) this.list.push(makeBokeh(Math.random() * CANVAS_H));
   },
 
   update(dt) {

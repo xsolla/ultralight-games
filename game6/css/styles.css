@@ -1,7 +1,8 @@
 /* Space Interceptor — canvas scaling & page chrome.
-   The game is authored in a fixed 360x640 logical space, but the canvas backing
-   store is sized to real device pixels (see resizeCanvas() in game.js) so HUD
-   text and vector art stay crisp instead of being upscaled.
+   The game is authored in a 360x640 logical space (larger in fill mode, at the
+   bottom of this file), but the canvas backing store is sized to real device
+   pixels (see resizeCanvas() in game.js) so HUD text and vector art stay crisp
+   instead of being upscaled.
 
    The 540px width cap is deliberate: with devicePixelRatio clamped to 2 in
    resizeCanvas(), it holds the backing store at or below 1080x1920, i.e. a
@@ -41,4 +42,29 @@ body {
 html:fullscreen #game {
   width: min(100vw, 56.25vh);
   max-height: none;
+}
+
+/* FILL MODE: fullscreen on a portrait screen. The element drops the 9:16 box
+   and covers the whole screen, and resizeCanvas() grows the logical field to
+   the same shape, so the playfield gets bigger rather than letterboxed. A
+   landscape screen keeps the 9:16 box above.
+   game.js's isFillMode() tests exactly this condition — keep the two in step.
+   `html.fill-preview` is the testing hook: the same layout without real
+   fullscreen (e.g. in an iframe), set by `?fill` on the page URL.
+   The webkit rule is separate because a selector list with a pseudo-class the
+   browser does not know is dropped whole. */
+@media (orientation: portrait) {
+  html:fullscreen #game,
+  html.fill-preview #game {
+    width: 100vw;
+    height: 100vh;
+    aspect-ratio: auto;
+    max-height: none;
+  }
+  html:-webkit-full-screen #game {
+    width: 100vw;
+    height: 100vh;
+    aspect-ratio: auto;
+    max-height: none;
+  }
 }
