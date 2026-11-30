@@ -1,7 +1,11 @@
 /* Planetary Defense — canvas scaling & page chrome. Copied from game6.
-   The game is authored in a fixed 360x640 logical space, but the canvas backing
+   The game is authored in a 360x640 logical space, but the canvas backing
    store is sized to real device pixels (see resizeCanvas() in game.js) so HUD
    text and vector art stay crisp instead of being upscaled.
+
+   Fill mode (the last rule below) is this game's own: fullscreen on a portrait
+   screen covers the whole screen, and resizeCanvas() grows the logical field
+   to match. Everywhere else the element is the 9:16 box.
 
    The 540px width cap is deliberate: with devicePixelRatio clamped to 2 in
    resizeCanvas(), it holds the backing store at or below 1080x1920, i.e. a
@@ -39,4 +43,25 @@ body {
 html:fullscreen #game {
   width: min(100vw, 56.25vh);
   max-height: none;
+}
+
+/* Fill mode: fullscreen on a portrait screen drops the 9:16 box and covers the
+   whole screen. Game.isFillMode() tests the same condition, and resizeCanvas()
+   then makes the logical field this shape. `html.fill-test` is the dev hook
+   (index.html?fill, see game.js), so the mode can be checked without the
+   Fullscreen API. Two rules, not one selector list: an engine that rejected
+   either selector would drop both. */
+@media (orientation: portrait) {
+  html:fullscreen #game {
+    width: 100vw;
+    height: 100vh;
+    aspect-ratio: auto;
+    max-height: none;
+  }
+  html.fill-test #game {
+    width: 100vw;
+    height: 100vh;
+    aspect-ratio: auto;
+    max-height: none;
+  }
 }

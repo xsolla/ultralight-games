@@ -11,9 +11,12 @@
 const PATH_SAMPLES = 48;                    // arc-length table resolution
 const ENTRY_MARGIN = 22;                    // px beyond the edge an enemy enters from
 const ENTRY_SIDE_CHANCE = 0.55;             // the rest enter from the top edge
-const ENTRY_SIDE_Y = [36, CANVAS_H / 3];    // side entries stay in the viewport's upper third
-const ENTRY_TOP_X = [30, CANVAS_W - 30];
-const EXIT_X = [36, CANVAS_W - 36];         // where on the planet a path lands
+// Edge insets rather than ranges: the field is live (constants.js), so the
+// ranges are built from it at spawn time.
+const ENTRY_SIDE_TOP = 36;                  // px: side entries start this far down...
+const ENTRY_SIDE_FRAC = 1 / 3;              // ...and stay in the viewport's upper third
+const ENTRY_TOP_INSET = 30;                 // px from either side for a top entry
+const EXIT_INSET = 36;                      // px from either side for where on the planet a path lands
 const PATH_AMP = [16, 30];                  // px of weave
 const PATH_WAVES = [1.5, 3];                // weave cycles over the whole path
 const PATH_BOW = [40, 90];                  // px an arc or S-curve bends out
@@ -27,15 +30,20 @@ function planetSurfaceY(x) {
   return PLANET_CY - Math.sqrt(LAYOUT.PLANET_R * LAYOUT.PLANET_R - dx * dx);
 }
 
+// A random x on the planet for a path to land at, clear of the side edges.
+function rollExitX() {
+  return randRange([EXIT_INSET, CANVAS_W - EXIT_INSET]);
+}
+
 // A random entry off the left, right or top edge. `side` is -1 left, 1 right,
 // 0 top. `pad` pushes the start further out for something big.
 function rollEntry(pad) {
   const m = ENTRY_MARGIN + (pad || 0);
   if (Math.random() < ENTRY_SIDE_CHANCE) {
     const side = Math.random() < 0.5 ? -1 : 1;
-    return { x: side < 0 ? -m : CANVAS_W + m, y: randRange(ENTRY_SIDE_Y), side };
+    return { x: side < 0 ? -m : CANVAS_W + m, y: randRange([ENTRY_SIDE_TOP, CANVAS_H * ENTRY_SIDE_FRAC]), side };
   }
-  return { x: randRange(ENTRY_TOP_X), y: -m, side: 0 };
+  return { x: randRange([ENTRY_TOP_INSET, CANVAS_W - ENTRY_TOP_INSET]), y: -m, side: 0 };
 }
 
 // A path from a random entry to a random point on the planet, in one of `kinds`.
@@ -43,7 +51,7 @@ function rollEntry(pad) {
 function rollPath(kinds, gentle) {
   const en = rollEntry(0);
   const k = gentle ? GENTLE : 1;
-  const x1 = randRange(EXIT_X);
+  const x1 = rollExitX();
   const p = {
     x0: en.x, y0: en.y,
     x1, y1: planetSurfaceY(x1) + 2,      // just under the surface, so arrival is contact

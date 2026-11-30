@@ -50,9 +50,12 @@ function buildButtonAt(px, py) {
 
 // ---- The build popup: geometry --------------------------------------------------
 // All y values are offsets from the popup's top edge. The popup ends above the
-// horizon, so the planet stays visible beneath it.
+// horizon, so the planet stays visible beneath it. It is placed by popupRect():
+// centred across the field and sat on the horizon, so in a taller or wider fill
+// mode field (CLAUDE.md §5) it stays beside the build button that opened it.
 const POP = {
-  X: 14, Y: 64, W: 332, H: 480,
+  W: 332, H: 480,
+  ABOVE_HORIZON: 16,                      // px between the popup's bottom and the horizon
   PAD: 12,
   CHAMFER: 12,
   HEAD_Y: 16, RULE1: 30,
@@ -73,7 +76,7 @@ const MEDIC_TAB = HULLS.length;           // the fourth hull tab is the healer
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 
 function popupRect() {
-  return { x: POP.X, y: POP.Y, w: POP.W, h: POP.H };
+  return { x: (CANVAS_W - POP.W) / 2, y: LAYOUT.HORIZON - POP.ABOVE_HORIZON - POP.H, w: POP.W, h: POP.H };
 }
 
 // What the popup's current selection would order.
@@ -86,14 +89,15 @@ function selectedOrder(sel) {
 // Every pressable control, from the selection and the wave phase. `enabled` is
 // what the painter dims and what the press honours — one source for both.
 function popupControlRects(sel, phase, money) {
-  const x0 = POP.X + POP.PAD, inner = POP.W - POP.PAD * 2;
+  const p = popupRect();
+  const x0 = p.x + POP.PAD, inner = POP.W - POP.PAD * 2;
   const rects = [];
 
   const tabs = HULLS.length + 1;
   const tw = (inner - (tabs - 1) * POP.TAB_GAP) / tabs;
   for (let i = 0; i < tabs; i++) {
     rects.push({ id: 'tab' + i, kind: 'tab', i,
-                 x: x0 + i * (tw + POP.TAB_GAP), y: POP.Y + POP.TAB_Y, w: tw, h: POP.TAB_H,
+                 x: x0 + i * (tw + POP.TAB_GAP), y: p.y + POP.TAB_Y, w: tw, h: POP.TAB_H,
                  enabled: i !== MEDIC_TAB || phase === 'break' });
   }
 
@@ -101,17 +105,17 @@ function popupControlRects(sel, phase, money) {
     const gw = (inner - (GUNS.length - 1) * POP.GUN_GAP) / GUNS.length;
     GUNS.forEach((g, i) => rects.push({
       id: 'gun' + i, kind: 'gun', i,
-      x: x0 + i * (gw + POP.GUN_GAP), y: POP.Y + POP.GUN_Y, w: gw, h: POP.GUN_H,
+      x: x0 + i * (gw + POP.GUN_GAP), y: p.y + POP.GUN_Y, w: gw, h: POP.GUN_H,
       enabled: canMount(sel.tab, i),
     }));
     for (let l = 1; l <= GUN_LEVELS; l++) {
       rects.push({ id: 'lvl' + l, kind: 'lvl', i: l,
-                   x: x0 + 44 + (l - 1) * (POP.LVL_W + POP.LVL_GAP), y: POP.Y + POP.LVL_Y,
+                   x: x0 + 44 + (l - 1) * (POP.LVL_W + POP.LVL_GAP), y: p.y + POP.LVL_Y,
                    w: POP.LVL_W, h: POP.LVL_H, enabled: true });
     }
   }
 
-  const by = POP.Y + POP.BTN_Y;
+  const by = p.y + POP.BTN_Y;
   rects.push({ id: 'close', kind: 'close', x: x0, y: by, w: POP.CLOSE_W, h: POP.BTN_H, enabled: true });
   rects.push({ id: 'build', kind: 'build', x: x0 + POP.CLOSE_W + 8, y: by,
                w: inner - POP.CLOSE_W - 8, h: POP.BTN_H,

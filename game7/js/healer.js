@@ -14,7 +14,7 @@
 
 // ---- Tunables ------------------------------------------------------------------
 const HEALER_FADE_MS     = 900;   // the disappearance, once its budget is spent
-const HEALER_HOVER_Y     = LAYOUT.HORIZON - 36;   // where an idle medic waits
+const HEALER_HOVER_UP    = 36;    // px above the horizon an idle medic waits
 const HEALER_HOVER_X     = 70;    // px either side of centre it drifts over
 const HEALER_HOVER_SPEED = 0.3;   // fraction of top speed while waiting
 const HEALER_FOLLOW      = 0.6;   // inside healRange x this it matches its patient's pace
@@ -81,7 +81,7 @@ function hover(h, dt) {
   if (!h.wp || Math.hypot(h.wp.x - h.x, h.wp.y - h.y) < 12) {
     h.wp = {
       x: PLANET_CX + (Math.random() * 2 - 1) * HEALER_HOVER_X,
-      y: HEALER_HOVER_Y + (Math.random() * 2 - 1) * 10,
+      y: LAYOUT.HORIZON - HEALER_HOVER_UP + (Math.random() * 2 - 1) * 10,
     };
   }
   steerShip(h, h.wp.x, h.wp.y, HEALER_HOVER_SPEED, dt);

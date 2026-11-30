@@ -20,7 +20,11 @@ const STAR_LAYERS = [
 
 const STAR_TWINKLE_RATE = 0.0022;  // radians per ms
 const STAR_WARM_CHANCE  = 0.18;    // rest split between cool and neutral white
+const STAR_WRAP         = 4;       // logical px past the bottom before a star recycles
 
+// Positions are FRACTIONS of the field (0..1 on each axis), not logical px: the
+// field grows in fill mode (CLAUDE.md §5), and fractions keep the sky covering
+// it at any size with no reshuffle.
 const Stars = {
   list: [],
 
@@ -30,8 +34,8 @@ const Stars = {
       for (let i = 0; i < layer.count; i++) {
         this.list.push({
           li,
-          x: Math.random() * CANVAS_W,
-          y: Math.random() * CANVAS_H,
+          x: Math.random(),
+          y: Math.random(),
           cross: Math.random() < layer.cross,
           // Size jitter keeps a layer from looking like a printed pattern.
           size: layer.size * (0.75 + Math.random() * 0.5),
@@ -46,20 +50,22 @@ const Stars = {
 
   update(dt) {
     const sec = dt / 1000;
+    const wrap = STAR_WRAP / CANVAS_H;
     for (const s of this.list) {
-      s.y += STAR_LAYERS[s.li].speed * sec;
-      if (s.y > CANVAS_H + 4) {
+      s.y += STAR_LAYERS[s.li].speed * sec / CANVAS_H;
+      if (s.y > 1 + wrap) {
         // Recycle off the top at a fresh x so the field never visibly repeats.
-        s.y -= CANVAS_H + 8;
-        s.x = Math.random() * CANVAS_W;
+        s.y -= 1 + 2 * wrap;
+        s.x = Math.random();
       }
     }
   },
 
   draw(ctx, time) {
     for (const s of this.list) {
+      const x = s.x * CANVAS_W, y = s.y * CANVAS_H;
       // The planet is opaque, so stars below the horizon would only be overdrawn.
-      if (s.y > LAYOUT.HORIZON + 4) continue;
+      if (y > LAYOUT.HORIZON + 4) continue;
       const layer = STAR_LAYERS[s.li];
       const tw = 1 - layer.twinkle + layer.twinkle *
         (0.5 + 0.5 * Math.sin(time * STAR_TWINKLE_RATE + s.phase));
@@ -71,12 +77,12 @@ const Stars = {
         // backing-store scale.
         const arm = s.size * 1.9;
         const t = Math.max(0.7, s.size * 0.45);   // arm thickness
-        ctx.fillRect(s.x - arm, s.y - t / 2, arm * 2, t);
-        ctx.fillRect(s.x - t / 2, s.y - arm, t, arm * 2);
+        ctx.fillRect(x - arm, y - t / 2, arm * 2, t);
+        ctx.fillRect(x - t / 2, y - arm, t, arm * 2);
         ctx.fillStyle = `rgba(${s.tint}, ${Math.min(1, layer.alpha * tw * 1.6).toFixed(3)})`;
-        ctx.fillRect(s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
+        ctx.fillRect(x - s.size / 2, y - s.size / 2, s.size, s.size);
       } else {
-        ctx.fillRect(s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
+        ctx.fillRect(x - s.size / 2, y - s.size / 2, s.size, s.size);
       }
     }
   },

@@ -16,7 +16,7 @@ function spawnMeteor(list, t, wave) {
   const type = METEOR_TYPES[t];
   const dispW = METEOR_W * type.sizeMult * SIZE_SCALE.meteor;
   const en = rollEntry(dispW / 2);
-  const x1 = randRange(EXIT_X), y1 = planetSurfaceY(x1);
+  const x1 = rollExitX(), y1 = planetSurfaceY(x1);
   const dx = x1 - en.x, dy = y1 - en.y, d = Math.hypot(dx, dy);
   const speed = type.speed * randRange(METEOR_SPEED_MULT);
   list.push({

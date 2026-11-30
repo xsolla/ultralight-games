@@ -20,6 +20,13 @@
 //   * generation and the sun pass are generators, run for a few ms per frame,
 //     and the sun pass uploads only the rows it touched;
 //   * city lights are points drawn as vector dots each frame.
+//
+// The field's size is live (constants.js; fill mode, CLAUDE.md §5), so the
+// planet's geometry is never captured at load time. Each set of layers is
+// built for one snapshot of it — geometry() — and carries that snapshot as
+// `g`, which everything drawn from those layers uses. A resize that changes
+// the geometry rebuilds in the background like any other; until the new
+// layers are lit the old ones are drawn shifted onto the new planet centre.
 // ============================================================================
 
 const Planet = (function () {
@@ -104,7 +111,14 @@ const Planet = (function () {
   const FIRES_BELOW = 0.75;   // ...starting below this fraction of HP
   const FIRE_DEPTH  = [4, 70];   // logical px in from the limb a fire may sit
 
-  const R = LAYOUT.PLANET_R, CX = PLANET_CX, CY = PLANET_CY;
+  // The planet's geometry and the field it is built for, as of now.
+  function geometry() {
+    return { R: LAYOUT.PLANET_R, CX: PLANET_CX, CY: PLANET_CY,
+             VW: CANVAS_W, VH: CANVAS_H, HORIZON: LAYOUT.HORIZON };
+  }
+  function sameGeometry(a, b) {
+    return !!a && a.R === b.R && a.CX === b.CX && a.CY === b.CY && a.VW === b.VW && a.VH === b.VH;
+  }
 
   // ---- Noise — seeded simplex 2D/3D (Gustavson), plus band-limited fBm ----------
   function mulberry32(a) {
@@ -251,10 +265,11 @@ const Planet = (function () {
   // Nothing here depends on the sun. What the sun pass needs per pixel is cached
   // in typed arrays, so relighting is plain arithmetic.
   const RELIEF = 34;   // relief shading strength per unit slope
-  function* genStatic(kk) {
+  function* genStatic(kk, g) {
+    const { R, CX, CY, VW, VH, HORIZON } = g;
     const thick = LOOK.THICK;
-    const x0 = -MARGIN, y0 = LAYOUT.HORIZON - HALO;
-    const W = Math.ceil((CANVAS_W + 2 * MARGIN) * kk), H = Math.ceil((CANVAS_H + MARGIN - y0) * kk);
+    const x0 = -MARGIN, y0 = HORIZON - HALO;
+    const W = Math.ceil((VW + 2 * MARGIN) * kk), H = Math.ceil((VH + MARGIN - y0) * kk);
     const N = W * H;
     const gImg = new ImageData(W, H), gd = gImg.data;
     const sImg = new ImageData(W, H), lImg = new ImageData(W, H), aImg = new ImageData(W, H);
@@ -370,7 +385,7 @@ const Planet = (function () {
     // density climbs as 1/nz toward the limb, so acceptance is thinned by nz to
     // keep the horizon from fusing into a solid line of light.
     const cities = [];
-    const rhoMin = CY - CANVAS_H;
+    const rhoMin = CY - VH;
     const vMax = R * Math.acos(clamp(rhoMin / R, -1, 1));
     const thetaVis = Math.max(Math.asin(Math.min(1, CX / R)), Math.atan2(CX, rhoMin)) + DEG;
     const STEP = 2.6;                                // surface px between candidates
@@ -385,7 +400,7 @@ const Planet = (function () {
         const nz = Math.sin(vj / R);
         if (rc() > ss(0.1, 0.5, c1) * 0.75 * Math.min(1, nz * 1.6)) continue;
         const x = CX + rho * Math.sin(tj), y = CY - rho * Math.cos(tj);
-        if (x < 0 || x >= CANVAS_W || y < y0 || y >= CANVAS_H) continue;
+        if (x < 0 || x >= VW || y < y0 || y >= VH) continue;
         if (terrainH(u, vj, 1 / Math.max(nz, 0.03), kk) <= PAL.sea) continue;
         cities.push({ x, y, nx: (x - CX) / R, ny: (y - CY) / R, nz, b: 0.45 + 0.55 * rc() });
       }
@@ -397,7 +412,7 @@ const Planet = (function () {
     const fires = [];
     const rf = mulberry32(LOOK.SEED * 31 + 5);
     for (let tries = 0; tries < 6000 && fires.length < FIRES_MAX; tries++) {
-      const x = 8 + rf() * (CANVAS_W - 16), y = y0 + rf() * (CANVAS_H - y0);
+      const x = 8 + rf() * (VW - 16), y = y0 + rf() * (VH - y0);
       const dx = x - CX, dy = y - CY, rho = Math.hypot(dx, dy), depth = R - rho;
       if (depth < FIRE_DEPTH[0] || depth > FIRE_DEPTH[1]) continue;
       const idx = Math.floor((y - y0) * kk) * W + Math.floor((x - x0) * kk);
@@ -408,7 +423,7 @@ const Planet = (function () {
 
     const shade = blankCanvas(W, H), lights = blankCanvas(W, H), atmo = blankCanvas(W, H);
     return {
-      x0, y0, W, H, kk, px: A, sImg, lImg, aImg, cities, fires,
+      g, x0, y0, W, H, kk, px: A, sImg, lImg, aImg, cities, fires,
       ground: toCanvas(gImg), shade, lights, atmo,
       sctx: shade.getContext('2d'), lctx: lights.getContext('2d'), actx: atmo.getContext('2d'),
     };
@@ -498,9 +513,10 @@ const Planet = (function () {
   // Rotation keeps each pixel at its radius, so the clouds stay on the planet,
   // keep their foreshortening, and wrap seamlessly — the drift costs one
   // drawImage. The shade layer on top darkens them at night.
-  function* genClouds(kc) {
-    const rhoMin = CY - CANVAS_H - MARGIN - 2;
-    const thetaVis = Math.max(Math.asin(Math.min(1, (CX + MARGIN) / R)), Math.atan2(CX + MARGIN, CY - CANVAS_H)) + 2 * DEG;
+  function* genClouds(kc, g) {
+    const { R, CX, CY, VH } = g;
+    const rhoMin = CY - VH - MARGIN - 2;
+    const thetaVis = Math.max(Math.asin(Math.min(1, (CX + MARGIN) / R)), Math.atan2(CX + MARGIN, CY - VH)) + 2 * DEG;
     const per = 2 * thetaVis + 4 * DEG;              // wider than the view: no visible repeat
     const phi1 = -thetaVis - per, phi2 = thetaVis;
 
@@ -558,9 +574,9 @@ const Planet = (function () {
 
   // Everything a new build scale needs, first light included, so a set of layers
   // is never shown before it has been lit.
-  function* buildAll(kk, sun) {
-    const layers = yield* genStatic(kk);
-    const clouds = yield* genClouds(Math.max(1, kk * CLOUD_SCALE));
+  function* buildAll(kk, g, sun) {
+    const layers = yield* genStatic(kk, g);
+    const clouds = yield* genClouds(Math.max(1, kk * CLOUD_SCALE), g);
     yield* relight(layers, sun());
     return { layers, clouds };
   }
@@ -580,6 +596,7 @@ const Planet = (function () {
     layers: null,     // the lit static layers in use, or null before the first build
     clouds: null,
     kk: 0,            // the scale those (or the pending job's) layers are built at
+    geo: null,        // ...and the geometry, from geometry()
     job: null,        // a buildAll generator while a (re)build is running
     pass: null,       // the sun pass in progress over `layers`
     sunAngle: LOOK.SUN_START,   // degrees
@@ -605,13 +622,15 @@ const Planet = (function () {
       PAL = pal;
       LOOK.CLOUD_COVER = pal.cover;
       this.paletteKey = key;
-      this.job = buildAll(this.kk || MAX_SCALE, () => this.sunVector());
+      this.geo = geometry();
+      this.job = buildAll(this.kk || MAX_SCALE, this.geo, () => this.sunVector());
       this.pass = null;
     },
 
     // A body reached the planet at (x, y). Purely visual: the HP is Game's.
+    // Stored as an angle on the limb, so it holds through a resize.
     hit(x, y) {
-      this.impacts.push({ th: Math.atan2(x - CX, -(y - CY)), t0: this.t });
+      this.impacts.push({ th: Math.atan2(x - PLANET_CX, -(y - PLANET_CY)), t0: this.t });
     },
 
     // A new run starts on an unscarred planet.
@@ -626,13 +645,16 @@ const Planet = (function () {
       return { x: Math.sin(a) * c, y: -Math.cos(a) * c, z };
     },
 
-    // The backing store changed. Rebuild at the new scale in the background;
-    // the old layers keep drawing (scaled) until the new ones are lit.
+    // The backing store or the field changed. Rebuild at the new scale and
+    // geometry in the background; the old layers keep drawing (scaled, and
+    // shifted onto the new centre) until the new ones are lit.
     resize(backingScale) {
       const kk = Math.min(backingScale, MAX_SCALE);
-      if (this.kk && Math.abs(kk - this.kk) / this.kk < 0.02) return;
+      const geo = geometry();
+      if (this.kk && Math.abs(kk - this.kk) / this.kk < 0.02 && sameGeometry(this.geo, geo)) return;
       this.kk = kk;
-      this.job = buildAll(kk, () => this.sunVector());
+      this.geo = geo;
+      this.job = buildAll(kk, geo, () => this.sunVector());
       this.pass = null;
     },
 
@@ -666,8 +688,12 @@ const Planet = (function () {
       if (!Lr) return;
       const fade = this.fade;
       const lw = Lr.W / Lr.kk, lh = Lr.H / Lr.kk;
+      const { CX, CY } = Lr.g;
 
       ctx.save();
+      // Layers built for an older field sit on its planet; move them onto the
+      // current one (a no-op once the rebuild for this field is lit).
+      ctx.translate(PLANET_CX - CX, LAYOUT.HORIZON - Lr.g.HORIZON);
       ctx.globalAlpha = fade;
       ctx.drawImage(Lr.ground, Lr.x0, Lr.y0, lw, lh);
 
@@ -753,6 +779,7 @@ const Planet = (function () {
     // A strike: a flare of the air around it, a flash, two pulses racing away
     // along the limb — the atmosphere carrying the blow — and a shock ring.
     drawImpacts(ctx) {
+      const { R, CX, CY } = this.layers.g;
       ctx.lineCap = 'round';
       for (const im of this.impacts) {
         const age = this.t - im.t0;

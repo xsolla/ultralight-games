@@ -6,28 +6,62 @@
 // in data.js, never here.
 // ============================================================================
 
-const CANVAS_W = 360;
-const CANVAS_H = 640;
+// ---- Logical field size ------------------------------------------------------
+// The game is authored in a 360x640 (9:16) logical space, and that is the field
+// everywhere except FILL MODE: fullscreen on a portrait screen, where styles.css
+// stretches the canvas over the whole screen and Game.resizeCanvas() grows the
+// field to the screen's shape — 360 wide and taller on a phone, 640 tall and
+// wider on a squarer tablet (CLAUDE.md §5). So CANVAS_W/CANVAS_H are LIVE: read
+// them at call time, never cache anything derived from them at load time.
+// setViewSize() is the one place they change.
+const BASE_W = 360;   // logical px: the authored width, and the field's minimum
+const BASE_H = 640;   // logical px: the authored height, and the field's minimum
+let CANVAS_W = BASE_W;
+let CANVAS_H = BASE_H;
 
 // Backing store cap. devicePixelRatio is clamped to this, and styles.css caps
-// the element at 540px wide, so the backing store never exceeds 1080x1920 — a
-// 3x scale over logical space.
+// the windowed element at 540px wide, so the backing store never exceeds
+// 1080x1920 — a 3x scale over logical space. Fullscreen lifts the width cap.
 const MAX_DPR = 2;
 
 // ---- Screen layout (CLAUDE.md §7.1) ------------------------------------------
 // The planet is a disc centred below the screen and only its top cap shows.
 // Space is everything above the horizon; the three behaviour zones are its
 // thirds, so moving the horizon moves the zones with it.
-const LAYOUT = {
+//
+// Everything is anchored to the BOTTOM of the field, so a taller field is more
+// space above the planet for threats to cross, and the planet's radius follows
+// the field's width, so a wider field shows the same arc, just larger. The
+// values below are the 360x640 ones; setViewSize() derives the live LAYOUT.
+const LAYOUT_BASE = {
   HORIZON: 560,        // y of the planet's top at screen centre (designer, 2026-09-24)
   PLANET_R: 490,       // logical px: 1.36x the screen width
   // The one build control (§11): a square over the planet, bottom right, clear
   // of the arc's highest point so the planet reads as a whole around it.
   BUILD_BTN: { x: 292, y: 572, size: 56 },
 };
-const PLANET_CX = CANVAS_W / 2;
-const PLANET_CY = LAYOUT.HORIZON + LAYOUT.PLANET_R;
-const ZONE_H = LAYOUT.HORIZON / 3;     // each behaviour zone's height, logical px
+// The live layout. Mutated in place by setViewSize(), never replaced, so a
+// module holding `LAYOUT` or `LAYOUT.BUILD_BTN` always sees current values.
+const LAYOUT = { HORIZON: 0, PLANET_R: 0, BUILD_BTN: { x: 0, y: 0, size: LAYOUT_BASE.BUILD_BTN.size } };
+let PLANET_CX = 0;
+let PLANET_CY = 0;
+let ZONE_H = 0;       // each behaviour zone's height, logical px
+
+// Set the logical field size and derive the layout from it. Game.resizeCanvas()
+// calls this; at 360x640 it reproduces LAYOUT_BASE exactly.
+function setViewSize(w, h) {
+  const b = LAYOUT_BASE;
+  CANVAS_W = w;
+  CANVAS_H = h;
+  LAYOUT.HORIZON = h - (BASE_H - b.HORIZON);
+  LAYOUT.PLANET_R = b.PLANET_R * w / BASE_W;
+  LAYOUT.BUILD_BTN.x = w - (BASE_W - b.BUILD_BTN.x);
+  LAYOUT.BUILD_BTN.y = h - (BASE_H - b.BUILD_BTN.y);
+  PLANET_CX = w / 2;
+  PLANET_CY = LAYOUT.HORIZON + LAYOUT.PLANET_R;
+  ZONE_H = LAYOUT.HORIZON / 3;
+}
+setViewSize(BASE_W, BASE_H);
 
 // §7.11: every entity with HP shows a bar over it while the game is being
 // balanced. One switch, read only by render.js.

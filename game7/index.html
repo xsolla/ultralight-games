@@ -7,8 +7,10 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <!-- Fixed logical resolution 360x640 (9:16); CSS scales the element and
-       resizeCanvas() in game.js rebuilds the backing store at device pixels. -->
+  <!-- Logical resolution 360x640 (9:16), grown to the screen's shape only in
+       fill mode (fullscreen + portrait); CSS scales the element and
+       resizeCanvas() in game.js sets the field and rebuilds the backing store
+       at device pixels. -->
   <canvas id="game" width="360" height="640"></canvas>
 
   <!-- Load order: constants -> sprite kit -> data -> pure logic (weapons,

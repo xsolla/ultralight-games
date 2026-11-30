@@ -7,6 +7,10 @@
 
 // ---- Tunable ---------------------------------------------------------------
 const DT_CLAMP_MS = 100;   // a backgrounded tab must not teleport the fleet
+// Dev hook: `index.html?fill` puts this class on <html>, which styles.css and
+// isFillMode() both treat like fullscreen, so fill mode can be checked in a
+// portrait iframe or window without the Fullscreen API.
+const FILL_TEST_CLASS = 'fill-test';
 const SHIP_PICK_R = 24;    // px: a tap this close to a ship selects it (CLAUDE.md §8)
 
 // Screen shake is for the planet only (CLAUDE.md §5): with dozens of ships
@@ -77,6 +81,7 @@ const Game = {
   lastInputKind: 'mouse',
 
   init() {
+    if (/[?&]fill\b/.test(location.search)) document.documentElement.classList.add(FILL_TEST_CLASS);
     this.canvas = document.getElementById('game');
     this.ctx = this.canvas.getContext('2d');
 
@@ -170,9 +175,21 @@ const Game = {
   // ---- Canvas -------------------------------------------------------------
   // The element is CSS-sized by styles.css; the backing store is sized to the
   // real device pixels it covers so HUD text and vector art stay crisp.
+  //
+  // The logical field is 360x640 except in fill mode (CLAUDE.md §5), where the
+  // element covers the whole portrait screen and the field takes its shape:
+  // the 360 width is kept and the height grows on a screen taller than 9:16,
+  // the 640 height is kept and the width grows on a squarer one.
   resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     const rect = this.canvas.getBoundingClientRect();
+    let lw = BASE_W, lh = BASE_H;
+    if (this.isFillMode() && rect.width > 0 && rect.height > 0) {
+      const aspect = rect.height / rect.width;
+      if (aspect >= BASE_H / BASE_W) lh = Math.round(BASE_W * aspect);
+      else lw = Math.round(BASE_H / aspect);
+    }
+    this.setFieldSize(lw, lh);
     const bw = Math.max(1, Math.round((rect.width || CANVAS_W) * dpr));
     const bh = Math.max(1, Math.round((rect.height || CANVAS_H) * dpr));
     if (this.canvas.width !== bw) this.canvas.width = bw;
@@ -185,6 +202,36 @@ const Game = {
     // The planet's layers are built per backing scale; it rebuilds in the
     // background and keeps drawing the old ones until the new ones are lit.
     Planet.resize(bw / CANVAS_W);
+  },
+
+  // Same condition as the fill-mode rule in styles.css: fullscreen (or the dev
+  // hook) on a portrait viewport. matchMedia rather than comparing innerWidth
+  // and innerHeight, so the two can never disagree on a square screen.
+  isFillMode() {
+    const forced = document.documentElement.classList.contains(FILL_TEST_CLASS);
+    return (this.isFullscreen() || forced) && window.matchMedia('(orientation: portrait)').matches;
+  },
+
+  // Change the logical field size mid-anything. Everything in the world moves
+  // with the planet — by the shift of its centre and horizon — so a run carries
+  // on where it was relative to the planet: nothing is suddenly inside it, and
+  // the fleet just flies back to its (re-derived) zones.
+  setFieldSize(w, h) {
+    if (w === CANVAS_W && h === CANVAS_H) return;
+    const cx = PLANET_CX, hy = LAYOUT.HORIZON;
+    setViewSize(w, h);
+    const dx = PLANET_CX - cx, dy = LAYOUT.HORIZON - hy;
+    for (const list of [this.ships, this.meteors, this.explosions, this.floaters]) {
+      for (const o of list) { o.x += dx; o.y += dy; }
+    }
+    for (const s of this.ships) if (s.wp) { s.wp.x += dx; s.wp.y += dy; }
+    // An enemy's position is its path point plus its offset, so the offset is
+    // what carries the shift; x/y follow on its next update.
+    for (const e of this.enemies) { e.offX += dx; e.offY += dy; e.x += dx; e.y += dy; }
+    for (const list of [this.bullets, this.enemyBullets]) {
+      for (const b of list) { b.x += dx; b.y += dy; b.px += dx; b.py += dy; }
+    }
+    if (this.menu) { this.menu.ax += dx; this.menu.ay += dy; }
   },
 
   // ---- Input --------------------------------------------------------------
@@ -405,7 +452,8 @@ const Game = {
   },
 
   // Targets <html>, NOT the canvas: the UA stylesheet forces a fullscreen
-  // element to 100% width and height, which would break the 9:16 CSS box.
+  // element to 100% width and height, which would break the 9:16 CSS box that
+  // every fullscreen but a portrait one keeps.
   toggleFullscreen() {
     if (this.isFullscreen()) {
       const exit = document.exitFullscreen || document.webkitExitFullscreen;

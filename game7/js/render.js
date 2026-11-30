@@ -39,8 +39,8 @@ const HP_BAR = {
   GAP: 4,          // px between the top of the sprite and the bar
   MID: 0.6,        // at or below this fraction the fill turns amber...
   LOW: 0.3,        // ...and red at or below this
-  PLANET_W: 96,    // the planet's bar, just above the horizon
-  PLANET_Y: LAYOUT.HORIZON - 16,
+  PLANET_W: 96,    // the planet's bar, just above the horizon...
+  PLANET_UP: 16,   // ...by this many px
 };
 
 // ---- HUD chrome — VERBATIM from branding.md §2 and §3, via game6 -----------
@@ -84,8 +84,9 @@ function hudButtonIds(screen) {
 const HUD_BTN_SLOP = 5;
 
 // ---- Scene -------------------------------------------------------------------
-let bgGradient = null;        // built once; CANVAS_W/H never change
-let hudScrim = null;          // ditto
+let bgGradient = null;        // rebuilt when the field's height changes (fill mode)
+let bgGradientH = 0;          // the CANVAS_H it was built for
+let hudScrim = null;          // built once: its geometry is constants only
 
 function drawScene(ctx, game) {
   drawBackground(ctx);
@@ -313,7 +314,8 @@ function drawFloaters(ctx, list) {
 }
 
 function drawBackground(ctx) {
-  if (!bgGradient) {
+  if (!bgGradient || bgGradientH !== CANVAS_H) {
+    bgGradientH = CANVAS_H;
     bgGradient = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
     bgGradient.addColorStop(0, COLORS.bgTop);
     bgGradient.addColorStop(1, COLORS.bgBottom);
@@ -410,7 +412,7 @@ function drawHpBars(ctx, game) {
   }
   const planetFrac = game.planetHp / PLANET.HP;
   if (planetFrac < 1) {
-    bars.push({ x: PLANET_CX - HP_BAR.PLANET_W / 2, y: HP_BAR.PLANET_Y, w: HP_BAR.PLANET_W,
+    bars.push({ x: PLANET_CX - HP_BAR.PLANET_W / 2, y: LAYOUT.HORIZON - HP_BAR.PLANET_UP, w: HP_BAR.PLANET_W,
                 f: planetFrac, a: Planet.fade });
   }
 

@@ -96,8 +96,8 @@ inventing a new home.
 
 ```
   index.html                canvas + ordered <script> tags, nothing else
-  css/styles.css            canvas scaling & page chrome, copied from game6
-  js/constants.js           cross-cutting: CANVAS_W/H, MAX_DPR, LAYOUT (horizon, planet, build button), ZONE_H, COLORS, FONT, MONO, SOUND_CYCLE, SHOW_HP_BARS, DEG, TAU, clamp/randRange/randInt/pick
+  css/styles.css            canvas scaling & page chrome, copied from game6, plus the fill-mode rule (§5)
+  js/constants.js           cross-cutting: BASE_W/H and the live CANVAS_W/H, setViewSize, MAX_DPR, LAYOUT_BASE + live LAYOUT (horizon, planet, build button), PLANET_CX/CY, ZONE_H, COLORS, FONT, MONO, SOUND_CYCLE, SHOW_HP_BARS, DEG, TAU, clamp/randRange/randInt/pick
   js/spaceships_sprites.js  SpriteKit, moved here from the root, contents unchanged
   js/data.js                tables: BASE, SIZE_SCALE, HULLS, GUNS, HEALER, BEHAVIOURS, PLANET, ECONOMY, WAVES, DAMAGE, ENEMY_TYPES, FORMATIONS, METEOR_TYPES, WAVE_RAMP, PATHS
   js/weapons.js             gun stats, volley patterns (fan / group / sweep), the bullet update
@@ -202,8 +202,9 @@ These are the same as game6 `CLAUDE.md` §4. Hold to them strictly.
 
 ## 5. Rendering, scaling, HUD — taken from game6
 
-**Logical resolution is `360 × 640`** (`CANVAS_W`/`CANVAS_H`), exactly 9:16. All
-gameplay math is in logical px. Never read `canvas.width` in game logic.
+**Logical resolution is `360 × 640`** (`BASE_W`/`BASE_H`), exactly 9:16, everywhere
+except **fill mode** (below). All gameplay math is in logical px, against the live
+`CANVAS_W`/`CANVAS_H`. Never read `canvas.width` in game logic.
 
 **"Sharp hybrid" scaling** is game6's *hybrid sharp scaling*, copied as-is:
 
@@ -221,6 +222,48 @@ gameplay math is in logical px. Never read `canvas.width` in game logic.
   Sprites use one smoothed `drawImage`.
 - Pointer → logical coordinates go through `getBoundingClientRect()` (game6
   `toLogical`).
+
+**Fill mode — this game's own addition (2026-11-30).** When the page is fullscreen
+**and** the viewport is portrait (`(orientation: portrait)`, i.e. height ≥ width), the
+canvas covers the whole screen and the playfield grows to the screen's shape. Every
+other case — windowed in any orientation, or fullscreen on a landscape screen — is the
+unchanged 9:16 box at exactly 360 × 640.
+
+- **CSS:** an `@media (orientation: portrait)` block makes `html:fullscreen #game`
+  `100vw × 100vh` with `aspect-ratio: auto`. The other rules are untouched.
+- **Logical size:** `Game.resizeCanvas()` asks `Game.isFillMode()` (fullscreen, or the
+  dev hook, plus `matchMedia('(orientation: portrait)')` — the CSS condition exactly),
+  then measures the element. Taller than 9:16 (phones): width stays 360, height =
+  `round(360 × cssH / cssW)`. Wider than 9:16 (a 3:4 tablet): height stays 640,
+  width = `round(640 × cssW / cssH)`. Otherwise 360 × 640. The transform is then
+  `bw / CANVAS_W, bh / CANVAS_H` as before, so rendering stays device-pixel crisp.
+- **One setter:** `setViewSize(w, h)` in `constants.js` is the only writer of
+  `CANVAS_W`/`CANVAS_H` (top-level `let`s), and it re-derives the live `LAYOUT`
+  (mutated in place, never replaced), `PLANET_CX`/`PLANET_CY` and `ZONE_H` from
+  `LAYOUT_BASE`. **Nothing may cache a value derived from the field size at load
+  time** — read it at call time, or key a cache on it.
+- **Where things sit:** everything is anchored to the **bottom**. The horizon stays
+  80 px above the bottom edge, the build button keeps its bottom-right inset, and the
+  planet's radius scales with the field's width (`490 × CANVAS_W / 360`), so a wider
+  field shows the same arc, larger. The extra height is all space above the planet:
+  the three zones are still thirds of it, enemies enter in the upper third of the
+  (taller) viewport and cross more field to arrive. Speeds, sizes and rules are
+  unchanged.
+- **UI:** the HUD and its buttons pin to the real top/right edges; the build popup is
+  centred across the field and sits 16 px above the horizon, next to its button; the
+  title block (not the logo) moves down by half the extra height so it stays centred
+  between the HUD and the planet; the records card centres on the field.
+- **Changing size mid-run** (entering/leaving fullscreen, rotating): `Game.setFieldSize`
+  moves every entity (ships and their waypoints, enemies via their path offset,
+  meteors, both bullet lists, bursts, pop-ups, the behaviour-menu anchor) by the shift
+  of the planet's centre and horizon, so nothing lands inside the planet and the fleet
+  simply flies back to its re-derived zones. The starfield stores fractions of the
+  field, so it covers any size. The planet rebuilds its layers in the background for
+  the new geometry; until they're lit the old ones are drawn translated onto the new
+  centre. A small visual jump is accepted.
+- **Dev hook:** `index.html?fill` puts `fill-test` on `<html>`, which both the CSS and
+  `isFillMode()` treat as fullscreen. Load it in a portrait-shaped window or iframe to
+  see fill mode without the Fullscreen API.
 
 **The three shared buttons — sound, exit, fullscreen.** `../branding.md` is the
 authority. Copy game6's implementation of it:
@@ -243,7 +286,8 @@ Rules that come with them:
 - **Exit** returns to the title screen via the records card, exactly like game6's
   `endRun()`. The run's best wave still counts.
 - **Fullscreen** targets `<html>`, not the canvas, and swallows the rejection that
-  happens inside an iframe without `allow="fullscreen"`.
+  happens inside an iframe without `allow="fullscreen"`. On a portrait screen it also
+  switches on fill mode (above).
 - **HUD first:** `pointerdown` hit-tests the shared buttons before anything else (build
   panel, behaviour menu, ship picking) and returns early.
 
@@ -329,8 +373,8 @@ Ask before adding a planet image.
 | Setting | Value |
 |---|---|
 | Style / palette | Soft (painted); palette defaults to Terran, player-selectable (below) |
-| Horizon (top of the disc at screen centre) | y = 560 |
-| Radius | 490 px, 1.36× the screen width. The arc drops to y ≈ 594 at the screen edges. |
+| Horizon (top of the disc at screen centre) | y = 560 (80 px above the bottom edge; fill mode keeps that, §5) |
+| Radius | 490 px, 1.36× the screen width. The arc drops to y ≈ 594 at the screen edges. Fill mode scales it with the field's width. |
 | Sun direction | 14° (just right of straight up) |
 | Sun behind ↔ in front | −0.80: well behind the planet |
 | Atmosphere thickness / brightness | 7.5 px / 100% |
@@ -359,6 +403,10 @@ canvases with `putImageData` and never read back.
   a flat band read as a globe.
 - **Band-limited fBm:** the noise drops octaves a pixel can't resolve, so the limb
   doesn't sparkle.
+- **Geometry is a snapshot.** `planet.js` never captures the planet's centre or radius
+  at load time: each build takes `geometry()` (radius, centre, field size, horizon),
+  the layers carry it as `g`, and every draw from those layers uses it.
+  `Planet.resize()` rebuilds when the backing scale **or** the geometry changes.
 - **Two kinds of layer**, both screen-aligned at device resolution:
   - **Sun-independent**, generated once per resize or setting change: the ground
     albedo, plus per-pixel caches of the surface normal, limb normal, coverage,
@@ -435,6 +483,10 @@ So the game uses the phone-budget measures above:
     with its top at y = 560.
   - The visible cap is 80 px tall at the centre and ~46 px at the edges.
   - Space is y 0–560, so each zone is ~187 px tall.
+- The diagram is the 360 × 640 field. In fill mode (§5) the field is taller or wider;
+  the planet, the build button and the 80 px cap stay on the bottom edge, and space —
+  so every zone — grows with the extra height (e.g. 360 × 780: horizon 700, zones
+  ~233 px).
 - "Visible" means the entity's centre is inside the viewport.
 
 ### 7.2 Building ships

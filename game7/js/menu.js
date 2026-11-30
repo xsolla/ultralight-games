@@ -43,6 +43,15 @@ const MENU = {
 // Hit slop, as HUD_BTN_SLOP is for the shared buttons.
 const MENU_BTN_SLOP = 3;
 
+// The y values above are for the 360x640 field. A taller fill-mode field
+// (CLAUDE.md §5) moves the horizon down; the title block — everything but the
+// logo, which rides the HUD row — moves down by half that, so it stays centred
+// in the space between the HUD and the planet. Everything centres on the
+// field's width as it is drawn.
+function menuDy() {
+  return (LAYOUT.HORIZON - LAYOUT_BASE.HORIZON) / 2;
+}
+
 // ---- Skin --------------------------------------------------------------------
 const MENU_SKIN = {
   RADIUS: 10,
@@ -131,7 +140,6 @@ const MENU_SHIPS = [
   { row: 2, y: 282, ax: 96,  periodMs: 7400, phase: 2.3,  bobAmp: 7, bobMs: 2300, bobPhase: 1.7 },  // Tahyon
   { row: 1, y: 328, ax: 70,  periodMs: 9600, phase: 4.6,  bobAmp: 5, bobMs: 2700, bobPhase: 3.1 },  // Warhammer
 ];
-const MENU_SHIP_CX = CANVAS_W / 2;
 
 // Position and heading at `time`, from a Lissajous loop: heading follows the
 // path's own velocity vector (same atan2(dx, -dy) convention ships.js steers
@@ -139,8 +147,8 @@ const MENU_SHIP_CX = CANVAS_W / 2;
 function menuShipPose(ms, time) {
   const wx = TAU / ms.periodMs, wy = TAU / ms.bobMs;
   const tx = time * wx + ms.phase, ty = time * wy + ms.bobPhase;
-  const x = MENU_SHIP_CX + ms.ax * Math.sin(tx);
-  const y = ms.y + ms.bobAmp * Math.sin(ty);
+  const x = CANVAS_W / 2 + ms.ax * Math.sin(tx);
+  const y = ms.y + menuDy() + ms.bobAmp * Math.sin(ty);
   const vx = ms.ax * wx * Math.cos(tx);
   const vy = ms.bobAmp * wy * Math.cos(ty);
   return { x, y, heading: Math.atan2(vx, -vy) };
@@ -162,10 +170,10 @@ function drawMenuShips(ctx, time) {
 
 // ---- Button layout -------------------------------------------------------------
 function menuButtonRects() {
-  const x = (CANVAS_W - MENU.BTN_W) / 2;
+  const x = (CANVAS_W - MENU.BTN_W) / 2, dy = menuDy();
   return [
-    { id: 'start', kind: 'start', x, y: MENU.START_Y, w: MENU.BTN_W, h: MENU.START_H },
-    { id: 'records', kind: 'records', x, y: MENU.SCORES_Y, w: MENU.BTN_W, h: MENU.SCORES_H },
+    { id: 'start', kind: 'start', x, y: MENU.START_Y + dy, w: MENU.BTN_W, h: MENU.START_H },
+    { id: 'records', kind: 'records', x, y: MENU.SCORES_Y + dy, w: MENU.BTN_W, h: MENU.SCORES_H },
   ];
 }
 
@@ -190,7 +198,7 @@ function planetButtonRects() {
   const x0 = (CANVAS_W - MENU.BTN_W) / 2;
   return list.map((p, i) => ({
     id: p.key, label: p.label,
-    x: x0 + i * (w + gap), y: MENU.PLANET_Y, w, h: MENU.PLANET_H,
+    x: x0 + i * (w + gap), y: MENU.PLANET_Y + menuDy(), w, h: MENU.PLANET_H,
   }));
 }
 
@@ -219,6 +227,7 @@ function drawMenu(ctx, game) {
 function drawMenuTitle(ctx, time) {
   // The GLOW pulses; the type does not move and does not resize.
   const pulse = 0.5 + 0.5 * Math.sin((time / 1000) * TAU * MENU.TITLE_PULSE_HZ);
+  const dy = menuDy();
 
   ctx.save();
   ctx.textBaseline = 'middle';
@@ -226,12 +235,12 @@ function drawMenuTitle(ctx, time) {
   ctx.fillStyle = COLORS.hudText;
   ctx.shadowColor = MENU_SKIN.glow;
   ctx.shadowBlur = MENU.TITLE_GLOW * (0.7 + 0.3 * pulse);
-  drawTracked(ctx, MENU_TITLE, CANVAS_W / 2, MENU.TITLE_Y, MENU.TITLE_TRACK);
+  drawTracked(ctx, MENU_TITLE, CANVAS_W / 2, MENU.TITLE_Y + dy, MENU.TITLE_TRACK);
 
   ctx.shadowBlur = 0;
   ctx.font = `600 ${MENU.SUB_SIZE}px ${FONT}`;
   ctx.fillStyle = MENU_SKIN.accent;
-  drawTracked(ctx, MENU_SUB, CANVAS_W / 2, MENU.SUB_Y, MENU.SUB_TRACK);
+  drawTracked(ctx, MENU_SUB, CANVAS_W / 2, MENU.SUB_Y + dy, MENU.SUB_TRACK);
   ctx.restore();
 
   // A hairline that fades out at both ends, so it reads as an underline rather
@@ -241,7 +250,7 @@ function drawMenuTitle(ctx, time) {
   g.addColorStop(0.5, 'rgba(127, 212, 255, 0.45)');
   g.addColorStop(1, 'rgba(127, 212, 255, 0)');
   ctx.fillStyle = g;
-  ctx.fillRect((CANVAS_W - MENU.RULE_W) / 2, MENU.RULE_Y, MENU.RULE_W, 1);
+  ctx.fillRect((CANVAS_W - MENU.RULE_W) / 2, MENU.RULE_Y + dy, MENU.RULE_W, 1);
 }
 
 function drawMenuButtons(ctx, game) {
@@ -324,7 +333,7 @@ function drawMenuHint(ctx) {
   ctx.fillStyle = COLORS.hudDim;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(MENU_HINT, CANVAS_W / 2, MENU.HINT_Y);
+  ctx.fillText(MENU_HINT, CANVAS_W / 2, MENU.HINT_Y + menuDy());
 }
 
 // ---- Records card --------------------------------------------------------------
