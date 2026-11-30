@@ -1,11 +1,18 @@
 // ============================================================================
 // constants.js — cross-cutting tunables (colors, layout, animation timings)
 // AI-specific constants live at the top of ai.js.
-// All positioning assumes the fixed 800x600 native canvas.
+// All positioning uses a logical space CANVAS_H tall with a CANVAS_W-wide field
+// centered in it; on landscape screens the canvas is wider than the field and
+// VIEW says how far it reaches either side.
 // ============================================================================
 
 const CANVAS_W = 800;
 const CANVAS_H = 600;
+
+// Visible logical x-range, set by Game.resizeCanvas(): 0..CANVAS_W on a 4:3 or
+// portrait screen, e.g. -134..934 on 16:9. Backgrounds fill all of it; the
+// header/HUD anchor to its edges; computeLayout() may use it to grow the board.
+const VIEW = { x0: 0, x1: CANVAS_W };
 
 // Board sizes offered in the menu. `radius` is the hex ring radius:
 //   3x3x3 -> radius 2 -> 19 cells
@@ -20,9 +27,17 @@ const BOARD_SIZES = {
 // Layout: reserve space at the top for the header (score / turn / mode label),
 // and keep a margin so the board never touches the canvas edges. Cell size is
 // derived from these + the board radius so the board always fits & centers.
+// On a wide enough screen the header moves into side columns instead (info +
+// score pills down the left edge, HUD buttons down the right edge) and the
+// board takes the full height — see computeLayout() in board.js.
 const LAYOUT = {
   HEADER_H: 96,   // pixels reserved at top for header UI
   MARGIN: 28,     // min gap between board bounding box and canvas edges
+  SIDE_W: 160,    // side layout: width of the left info column (title, mode, turn, pills)
+  SIDE_BOTTOM: 196, // side layout: bottom of the left column (2nd score pill, see drawHeader)
+  SIDE_GAP: 24,   // side layout: min gap between a column and the board tray
+  HUD_BTN: 30,    // HUD icon button size (the right column's width)
+  HUD_BOTTOM: 118, // bottom of the HUD button column (3 buttons from y=16)
 };
 
 // Faction identifiers.

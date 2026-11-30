@@ -72,6 +72,10 @@ function getAmbiance(cfg) {
   return A;
 }
 
+// Elements store positions as fractions of the width; they are spread across the
+// whole visible width (VIEW), so on wide screens the ambiance fills the sides.
+function viewW() { return VIEW.x1 - VIEW.x0; }
+
 // Draw the full ambiance: deep bokeh, then god rays, then foreground dust.
 function drawAmbiance(ctx, cfg, t) {
   const A = getAmbiance(cfg);
@@ -85,7 +89,7 @@ function drawBokehLayer(ctx, cfg, bokeh, t) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const b of bokeh) {
-    const cx = b.x * CANVAS_W + Math.sin(t * 0.0001 * b.speed + b.phase) * b.driftX;
+    const cx = VIEW.x0 + b.x * viewW() + Math.sin(t * 0.0001 * b.speed + b.phase) * b.driftX;
     const cy = b.y * CANVAS_H + Math.cos(t * 0.00008 * b.speed + b.phase * 1.3) * b.driftY;
     const col = b.crystal ? cfg.bokeh.crystal : cfg.bokeh.bubble;
 
@@ -119,7 +123,8 @@ function drawBokehLayer(ctx, cfg, bokeh, t) {
 
 // Volumetric light shafts fanning from an off-screen source.
 function drawGodRays(ctx, cfg, rays, t) {
-  const ox = cfg.ray.ox * CANVAS_W, oy = cfg.ray.oy * CANVAS_H;
+  const ox = VIEW.x0 + cfg.ray.ox * viewW(), oy = cfg.ray.oy * CANVAS_H;
+  const spread = viewW() / CANVAS_W; // fan the rays out over the wider view
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.translate(ox, oy);
@@ -133,10 +138,11 @@ function drawGodRays(ctx, cfg, rays, t) {
     g.addColorStop(1, 'rgba(' + cfg.ray.rgb + ',0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(r.offset - r.topW / 2, 0);
-    ctx.lineTo(r.offset + r.topW / 2, 0);
-    ctx.lineTo(r.offset + r.botW / 2, r.len);
-    ctx.lineTo(r.offset - r.botW / 2, r.len);
+    const off = r.offset * spread;
+    ctx.moveTo(off - r.topW / 2, 0);
+    ctx.lineTo(off + r.topW / 2, 0);
+    ctx.lineTo(off + r.botW / 2, r.len);
+    ctx.lineTo(off - r.botW / 2, r.len);
     ctx.closePath();
     ctx.fill();
   }
@@ -149,7 +155,7 @@ function drawDustLayer(ctx, cfg, dust, t) {
   ctx.globalCompositeOperation = 'lighter';
   for (const d of dust) {
     const y = ((d.y - t * 0.0000075 * d.speed) % 1 + 1) % 1;
-    const cx = d.x * CANVAS_W + Math.sin(t * 0.0003 + d.phase) * d.driftX;
+    const cx = VIEW.x0 + d.x * viewW() + Math.sin(t * 0.0003 + d.phase) * d.driftX;
     const cy = y * CANVAS_H;
     const alpha = cfg.dust.alpha * (0.25 + 0.75 * Math.abs(Math.sin(t * 0.002 * d.tw + d.phase)));
     ctx.fillStyle = 'rgba(' + cfg.dust.rgb + ',' + alpha.toFixed(3) + ')';

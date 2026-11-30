@@ -15,12 +15,14 @@ function drawScene(ctx, game) {
   // Background gradient + animated ambiance (god rays, dust, bokeh) sit BEHIND
   // the board; then a glow/vignette frames it, then the cached board plate
   // (tray + wells) is blitted on top so the board occludes the centre.
-  const sx = ctx.canvas.width / CANVAS_W;
-  const sy = ctx.canvas.height / CANVAS_H;
+  // Device px per logical px (uniform; the canvas may be wider than the field).
+  const s = ctx.canvas.height / CANVAS_H;
   drawBackground(ctx);
   drawAmbiance(ctx, AMBIANCE_GAME, game.time);
   drawGlowAndVignette(ctx, game.board);
-  ctx.drawImage(getBoardPlate(game.board, sx, sy), 0, 0, CANVAS_W, CANVAS_H);
+  // The tray always fits inside the 800x600 field (computeLayout centers it at
+  // x = CANVAS_W/2 and its size is height-limited), so the plate covers just that.
+  ctx.drawImage(getBoardPlate(game.board, s, s), 0, 0, CANVAS_W, CANVAS_H);
 
   drawHeader(ctx, game);
   drawHoverHighlight(ctx, game);
@@ -32,15 +34,19 @@ function drawScene(ctx, game) {
 }
 
 // ---- Board plate (offscreen cache: tray + wells + grain, transparent bg) ----
-// Keyed by board identity + device scale. Background/ambiance are drawn live
-// behind this each frame, so only the unchanging board itself is cached.
+// Keyed by board identity + layout (cell size, origin) + device scale; the
+// layout changes when the window is resized (see computeLayout). Background/
+// ambiance are drawn live behind this each frame, so only the unchanging board
+// itself is cached.
 let _plateCanvas = null;
 let _plateBoard = null;
+let _plateLayoutKey = '';
 
 function getBoardPlate(board, sx, sy) {
   const bw = Math.max(1, Math.round(CANVAS_W * sx));
   const bh = Math.max(1, Math.round(CANVAS_H * sy));
-  if (_plateBoard === board && _plateCanvas &&
+  const layoutKey = board.size + ',' + board.origin.x + ',' + board.origin.y;
+  if (_plateBoard === board && _plateCanvas && _plateLayoutKey === layoutKey &&
       _plateCanvas.width === bw && _plateCanvas.height === bh) {
     return _plateCanvas;
   }
@@ -67,6 +73,7 @@ function getBoardPlate(board, sx, sy) {
 
   _plateCanvas = c;
   _plateBoard = board;
+  _plateLayoutKey = layoutKey;
   return c;
 }
 
@@ -90,14 +97,20 @@ function drawGlowAndVignette(g, board) {
   glow.addColorStop(0, COLORS.glow);
   glow.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = glow;
-  g.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  fillView(g);
 
   // Vignette: transparent near the board, darkening toward the edges.
   const vig = g.createRadialGradient(cx, cy, outer * 0.85, cx, cy, 660);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
   vig.addColorStop(1, COLORS.vignette);
   g.fillStyle = vig;
-  g.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  fillView(g);
+}
+
+// Fill the whole visible logical area (VIEW x-range, full height) with the
+// current fillStyle.
+function fillView(g) {
+  g.fillRect(VIEW.x0, 0, VIEW.x1 - VIEW.x0, CANVAS_H);
 }
 
 // The physical plate the grid sits on: a rounded flat-top hexagon (its vertices
@@ -198,7 +211,7 @@ function drawGrain(g) {
 function drawGameOver(ctx, game) {
   // Dim the board.
   ctx.fillStyle = 'rgba(6, 10, 18, 0.72)';
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  fillView(ctx);
 
   const cx = CANVAS_W / 2;
   ctx.textAlign = 'center';
@@ -238,7 +251,7 @@ function drawBackground(ctx) {
   g.addColorStop(0, COLORS.bgTop);
   g.addColorStop(1, COLORS.bgBottom);
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  fillView(ctx);
 }
 
 // ---- Coin-flip ceremony ----------------------------------------------------
@@ -332,26 +345,32 @@ function drawCoin(ctx, cx, cy, size, faction, sy, t) {
   }
 }
 
+// Info anchors to the left edge of VIEW, score pills + HUD buttons to its right
+// edge. In the 'side' board layout (wide screens, see computeLayout) the board
+// fills the full height, so the score pills move down the left column under
+// the info instead of sitting in the top-right strip.
 function drawHeader(ctx, game) {
   const { board } = game;
   const counts = countTokens(board);
+  const left = VIEW.x0 + LAYOUT.MARGIN;
+  const right = VIEW.x1 - LAYOUT.MARGIN;
 
   // Title / mode label
   ctx.textBaseline = 'top';
   ctx.fillStyle = COLORS.headerText;
   ctx.font = '600 22px system-ui, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('Hexxagon', LAYOUT.MARGIN, 18);
+  ctx.fillText('Hexxagon', left, 18);
 
   ctx.fillStyle = COLORS.headerSub;
   ctx.font = '13px system-ui, sans-serif';
-  ctx.fillText(game.modeLabel || 'Board', LAYOUT.MARGIN, 46);
+  ctx.fillText(game.modeLabel || 'Board', left, 46);
 
   // Turn indicator: colored dot + "<faction> to move".
   if (game.currentPlayer) {
     const isBub = game.currentPlayer === BUBBLES;
     const label = (isBub ? 'Bubbles' : 'Crystals') + ' to move';
-    const tx = LAYOUT.MARGIN, ty = 68;
+    const tx = left, ty = 68;
     ctx.beginPath();
     ctx.arc(tx + 6, ty + 7, 6, 0, Math.PI * 2);
     ctx.fillStyle = isBub ? COLORS.bubbleCore : COLORS.crystalCore;
@@ -361,29 +380,42 @@ function drawHeader(ctx, game) {
     ctx.fillText(label, tx + 18, ty);
   }
 
-  // Score pills (shifted left to leave room for the HUD button column).
-  drawScorePill(ctx, CANVAS_W - LAYOUT.MARGIN - 146, 20, COLORS.bubbleCore, counts.bubbles);
-  drawScorePill(ctx, CANVAS_W - LAYOUT.MARGIN - 250, 20, COLORS.crystalCore, counts.crystals);
+  if (board.layout === 'side') {
+    // Stacked down the left column, under the turn indicator.
+    drawScorePill(ctx, left, 106, COLORS.crystalCore, counts.crystals);
+    drawScorePill(ctx, left, 156, COLORS.bubbleCore, counts.bubbles);
+  } else {
+    // Top-right strip, shifted left to leave room for the HUD button column.
+    drawScorePill(ctx, right - 146, 20, COLORS.bubbleCore, counts.bubbles);
+    drawScorePill(ctx, right - 250, 20, COLORS.crystalCore, counts.crystals);
+  }
 
-  // HUD icon buttons, top-right corner: sound (3-state), then power (to menu),
-  // then fullscreen. The column ends at y=118, clear of the board — which never
-  // reaches past x~650 at any board size (see computeLayout in board.js).
-  const bx = CANVAS_W - LAYOUT.MARGIN - 30;
-  const soundRect = { x: bx, y: 16, w: 30, h: 30 };
-  const powerRect = { x: bx, y: 52, w: 30, h: 30 };
-  const fullRect  = { x: bx, y: 88, w: 30, h: 30 };
-  game.soundBtnRect = soundRect;
-  game.powerBtnRect = powerRect;
-  game.fullscreenBtnRect = fullRect;
-  drawHudButton(ctx, soundRect, game.hudHover === 'sound');
-  drawSoundIcon(ctx, soundRect.x + 15, soundRect.y + 15, 8, game.soundState);
-  drawHudButton(ctx, powerRect, game.hudHover === 'power');
-  drawPowerIcon(ctx, powerRect.x + 15, powerRect.y + 15, 8);
-  drawHudButton(ctx, fullRect, game.hudHover === 'fullscreen');
-  drawFullscreenIcon(ctx, fullRect.x + 15, fullRect.y + 15, 8, game.isFullscreen());
+  // HUD icon buttons, top-right corner of VIEW: sound (3-state), then power (to
+  // menu), then fullscreen. The column ends at y=118; in the 'header' layout the
+  // board starts below the header, and in the 'side' layout computeLayout keeps
+  // the tray clear of this column.
+  drawHudColumn(ctx, game, true);
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
+}
+
+// The HUD icon button column at the top-right of VIEW: sound (3-state), power
+// (back to the menu — in-game only, `withPower`), fullscreen. 30x30, 6px gaps
+// from y=16. Stores each button's rect on `game` for hit-testing (hudButtonAt);
+// a button that isn't drawn gets a null rect so a stale one can't be clicked.
+function drawHudColumn(ctx, game, withPower) {
+  const bx = VIEW.x1 - LAYOUT.MARGIN - LAYOUT.HUD_BTN;
+  const ids = withPower ? ['sound', 'power', 'fullscreen'] : ['sound', 'fullscreen'];
+  game.soundBtnRect = game.powerBtnRect = game.fullscreenBtnRect = null;
+  ids.forEach((id, i) => {
+    const rect = { x: bx, y: 16 + i * 36, w: LAYOUT.HUD_BTN, h: LAYOUT.HUD_BTN };
+    const cx = rect.x + 15, cy = rect.y + 15;
+    drawHudButton(ctx, rect, game.hudHover === id);
+    if (id === 'sound') { game.soundBtnRect = rect; drawSoundIcon(ctx, cx, cy, 8, game.soundState); }
+    else if (id === 'power') { game.powerBtnRect = rect; drawPowerIcon(ctx, cx, cy, 8); }
+    else { game.fullscreenBtnRect = rect; drawFullscreenIcon(ctx, cx, cy, 8, game.isFullscreen()); }
+  });
 }
 
 // Rounded-square HUD button background.

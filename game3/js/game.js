@@ -198,19 +198,33 @@ const Game = {
   },
 
   // Size the canvas backing store to the displayed size in device pixels, and
-  // scale the context so all drawing still uses 800x600 logical coordinates.
+  // scale the context so all drawing uses logical coordinates: CANVAS_H tall,
+  // with the CANVAS_W-wide field centered and any extra width split evenly
+  // either side (VIEW). The transform puts logical x = 0 on the field's left
+  // edge. The board layout depends on VIEW, so it is recomputed here too.
   // (dpr capped at 2 to bound per-frame cost on very high-density screens.)
   resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = this.canvas.getBoundingClientRect();
     const cssW = rect.width || CANVAS_W;
     const cssH = rect.height || CANVAS_H;
+    const viewW = Math.max(CANVAS_W, CANVAS_H * cssW / cssH);
+    const ox = (viewW - CANVAS_W) / 2;
+    VIEW.x0 = -ox;
+    VIEW.x1 = CANVAS_W + ox;
+
     const bw = Math.max(1, Math.round(cssW * dpr));
     const bh = Math.max(1, Math.round(cssH * dpr));
     if (this.canvas.width !== bw) this.canvas.width = bw;
     if (this.canvas.height !== bh) this.canvas.height = bh;
     // Setting width/height resets the context, so (re)apply the logical scale.
-    this.ctx.setTransform(bw / CANVAS_W, 0, 0, bh / CANVAS_H, 0, 0);
+    const sx = bw / viewW;
+    this.ctx.setTransform(sx, 0, 0, bh / CANVAS_H, ox * sx, 0);
+
+    if (this.board) {
+      computeLayout(this.board);
+      this.hoverCell = null;
+    }
   },
 
   isHumanTurn() {
@@ -218,26 +232,12 @@ const Game = {
   },
 
   // ---- Input -------------------------------------------------------------
+  // Client px -> logical coordinates, through the same VIEW resizeCanvas() set up.
   eventToCanvas(e) {
     const rect = this.canvas.getBoundingClientRect();
-    const nativeAspect = CANVAS_W / CANVAS_H;
-    const boxAspect = rect.width / rect.height;
-
-    let imgW, imgH, offX, offY;
-    if (boxAspect > nativeAspect) {
-      imgH = rect.height;
-      imgW = imgH * nativeAspect;
-      offX = (rect.width - imgW) / 2;
-      offY = 0;
-    } else {
-      imgW = rect.width;
-      imgH = imgW / nativeAspect;
-      offX = 0;
-      offY = (rect.height - imgH) / 2;
-    }
     return {
-      x: ((e.clientX - rect.left - offX) / imgW) * CANVAS_W,
-      y: ((e.clientY - rect.top - offY) / imgH) * CANVAS_H,
+      x: VIEW.x0 + (e.clientX - rect.left) * ((VIEW.x1 - VIEW.x0) / rect.width),
+      y: (e.clientY - rect.top) * (CANVAS_H / rect.height),
     };
   },
 
@@ -252,9 +252,10 @@ const Game = {
   onPointerMove(e) {
     const p = this.eventToCanvas(e);
 
-    // HUD buttons exist on the playing screen only, but stay live at game over
-    // — so their hover is resolved ahead of the board-hover early-out below.
-    this.hudHover = this.screen === 'playing' ? this.hudButtonAt(p) : null;
+    // HUD buttons exist on the menu (sound + fullscreen) and the playing screen
+    // (plus power), and stay live at game over — so their hover is resolved
+    // ahead of the board-hover early-out below.
+    this.hudHover = this.screen === 'playing' || this.screen === 'menu' ? this.hudButtonAt(p) : null;
     const cursor = this.hudHover ? 'pointer' : 'default';
     if (this.canvas.style.cursor !== cursor) this.canvas.style.cursor = cursor;
 
@@ -280,10 +281,10 @@ const Game = {
   },
 
   // The <html> element goes fullscreen, not the canvas: styles.css sizes the
-  // canvas as a centered 4:3 box against the viewport, so making the viewport
-  // the screen keeps that box (and therefore resizeCanvas/eventToCanvas) exactly
-  // as it is. Fullscreening the canvas itself would let the UA stretch it to
-  // 100%x100% and break the logical-coordinate mapping.
+  // canvas against the viewport, so making the viewport the screen keeps those
+  // rules (and therefore resizeCanvas/eventToCanvas) exactly as they are.
+  // Fullscreening the canvas itself would let the UA stretch it to 100%x100%
+  // and break the portrait 4:3 box.
   toggleFullscreen() {
     if (this.isFullscreen()) {
       const exit = document.exitFullscreen || document.webkitExitFullscreen;
@@ -298,6 +299,10 @@ const Game = {
   },
 
   onMenuClick(p) {
+    const hud = this.hudButtonAt(p);
+    if (hud === 'sound') { this.cycleSound(); return; }
+    if (hud === 'fullscreen') { Sound.play('ui_click'); this.toggleFullscreen(); return; }
+
     const b = menuButtonAt(this, p.x, p.y);
     if (!b) return;
     Sound.play('ui_click');

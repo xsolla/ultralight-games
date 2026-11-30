@@ -9,6 +9,8 @@
 //   cells    — Map<hexKey, { q, r, owner }>  owner is BUBBLES | CRYSTALS | EMPTY
 //   size     — computed pixel cell size (center-to-vertex)
 //   origin   — pixel origin so the board is centered under the header
+//   layout   — 'header' (info above the board) | 'side' (info in side columns,
+//              board at full height); see computeLayout()
 function createBoard(radius) {
   const cells = new Map();
 
@@ -21,7 +23,7 @@ function createBoard(radius) {
     }
   }
 
-  const board = { radius, cells, size: 0, origin: { x: 0, y: 0 } };
+  const board = { radius, cells, size: 0, origin: { x: 0, y: 0 }, layout: 'header' };
   computeLayout(board);
   placeStartingTokens(board);
   return board;
@@ -36,8 +38,13 @@ function inBounds(board, q, r) {
 }
 
 // Compute cell `size` and `origin` so the board's bounding box fits within the
-// available area (canvas minus header minus margins), centered. Cell size is
-// derived here — never hardcoded per board size.
+// available area, centered. Cell size is derived here — never hardcoded per
+// board size. Two candidate layouts, the larger board wins:
+//   'header' — the field minus the header strip and margins (the 4:3 layout);
+//   'side'   — the full height minus margins, centered at x = CANVAS_W/2, with
+//              the board tray kept clear of the info column at VIEW's left
+//              edge and the HUD column at its right edge. Only possible when
+//              the screen is wide enough; re-run on every resize.
 function computeLayout(board) {
   const { radius } = board;
 
@@ -57,16 +64,41 @@ function computeLayout(board) {
   const unitW = (maxX - minX) + SQRT3;
   const unitH = (maxY - minY) + 2;
 
+  // 'header' layout: below the header strip.
   const availW = CANVAS_W - 2 * LAYOUT.MARGIN;
   const availH = CANVAS_H - LAYOUT.HEADER_H - 2 * LAYOUT.MARGIN;
+  const headerSize = Math.min(availW / unitW, availH / unitH);
 
-  board.size = Math.min(availW / unitW, availH / unitH);
+  // 'side' layout: full height, centered at (cx, cy). The tray is a flat-top
+  // hexagon of circumradius R = (corner distance + 1.4 cells), see
+  // drawBoardTray; at vertical offset dy from its center it is R - |dy|/sqrt3
+  // wide each side. The columns only occupy the top of the screen (down to
+  // SIDE_BOTTOM / HUD_BOTTOM), so the tray only has to clear them where its
+  // sloping upper edges are — which lets it grow well past the columns' inner
+  // edges lower down. It must also stay inside the visible area itself.
+  const cx = CANVAS_W / 2, cy = CANVAS_H / 2;
+  const leftCol  = VIEW.x0 + LAYOUT.MARGIN + LAYOUT.SIDE_W + LAYOUT.SIDE_GAP;
+  const rightCol = VIEW.x1 - LAYOUT.MARGIN - LAYOUT.HUD_BTN - LAYOUT.SIDE_GAP;
+  const maxR = Math.min(
+    cx - leftCol + (cy - LAYOUT.SIDE_BOTTOM) / SQRT3,
+    rightCol - cx + (cy - LAYOUT.HUD_BOTTOM) / SQRT3,
+    cx - VIEW.x0 - LAYOUT.MARGIN,
+    VIEW.x1 - cx - LAYOUT.MARGIN
+  );
+  const unitTrayR = SQRT3 * radius + 1.4;
+  const sideAvailH = CANVAS_H - 2 * LAYOUT.MARGIN;
+  const sideSize = maxR > 0 ? Math.min(maxR / unitTrayR, sideAvailH / unitH) : 0;
 
-  // Center the bounding box within the available area, offset below header.
+  board.layout = sideSize > headerSize ? 'side' : 'header';
+  board.size = Math.max(headerSize, sideSize);
+
+  // Center the bounding box within the available area.
   const boardW = unitW * board.size;
   const boardH = unitH * board.size;
-  const boardLeft = LAYOUT.MARGIN + (availW - boardW) / 2;
-  const boardTop = LAYOUT.HEADER_H + LAYOUT.MARGIN + (availH - boardH) / 2;
+  const boardLeft = cx - boardW / 2;
+  const boardTop = board.layout === 'side'
+    ? LAYOUT.MARGIN + (sideAvailH - boardH) / 2
+    : LAYOUT.HEADER_H + LAYOUT.MARGIN + (availH - boardH) / 2;
 
   // origin is the pixel position of axial (0,0). Center of unit bbox maps there.
   const centerUnitX = (minX + maxX) / 2;

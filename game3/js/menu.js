@@ -70,9 +70,11 @@ function drawMenu(ctx, game) {
   drawBackground(ctx);
   drawAmbiance(ctx, AMBIANCE_MENU, game.time);
 
-  // Xsolla wordmark, top-left. Mirrors the HUD button column on the right,
-  // which sits at the same LAYOUT.MARGIN inset and the same y.
-  drawXsollaLogo(ctx, LAYOUT.MARGIN, 16, 112);
+  // Xsolla wordmark, top-left of the visible area (VIEW). Mirrors the HUD
+  // button column on the right, which sits at the same LAYOUT.MARGIN inset and
+  // the same y: sound + fullscreen here (no power button — this is the menu).
+  drawXsollaLogo(ctx, VIEW.x0 + LAYOUT.MARGIN, 16, 112);
+  drawHudColumn(ctx, game, false);
 
   // Title + tagline.
   ctx.textAlign = 'center';

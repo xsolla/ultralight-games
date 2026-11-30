@@ -13,7 +13,7 @@ All game state lives in one global `Game` object (`game.js`); no other globals
 beyond shared constants and pure helper functions.
 
 - `index.html` — canvas element + ordered `<script>` includes
-- `css/styles.css` — canvas sizing (4:3 box, capped 1200×900)
+- `css/styles.css` — canvas sizing (whole window on landscape screens, 4:3 box on portrait ones; no cap)
 - `js/constants.js` — cross-cutting tunables: `CANVAS_W/H`, `LAYOUT`, `COLORS`, `BOARD_SIZES`, `MODES`, `AI_LEVELS`, `AI_DELAY`, `ANIM`
 - `js/hex.js` — shared hex geometry (axial↔pixel, cube distance, neighbors, rounding, corners); used by BOTH rendering and click hit-testing
 - `js/board.js` — pure board data: generation per radius, fit-to-canvas layout, starting placement, token counting
@@ -43,8 +43,16 @@ beyond shared constants and pure helper functions.
     crisp-edges`) looked blocky when enlarged. The **logical** resolution is
     still a fixed 800×600 — only the backing store tracks device pixels — so no
     game/layout math changed. `resizeCanvas()` runs on load and on window resize.
-- CSS: the canvas element is a 4:3 box (`aspect-ratio: 4/3`) that fits the
-  viewport and never exceeds 1200×900. No `object-fit`, no `crisp-edges`.
+- CSS: on a **landscape** screen the canvas fills the whole window; on a
+  **portrait** one it is a 4:3 box (`height: min(100vh, 75vw)`). No size cap,
+  no `object-fit`, no `crisp-edges`.
+- **Wide screens:** the logical space stays 600 tall with the 800-wide field
+  centered; extra width becomes logical x < 0 and x > 800. The global `VIEW =
+  { x0, x1 }` (constants.js) holds the visible range, set by
+  `Game.resizeCanvas()`, whose transform puts logical x = 0 on the field's left
+  edge; `eventToCanvas()` maps pointers through it. Background, ambiance,
+  glow/vignette and the game-over dim fill all of `VIEW` (`fillView()`); the
+  header info anchors to `VIEW.x0`, the score pills and HUD buttons to `VIEW.x1`.
 - **Static board layer is cached offscreen** (`getStaticLayer`) at the current
   device scale and blitted each frame — background, glow/vignette, board tray,
   carved cell wells, and film grain never change during play, so per-cell
@@ -58,8 +66,16 @@ beyond shared constants and pure helper functions.
   - 4x4x4 → radius 3 → 37 cells
   - 5x5x5 → radius 4 → 61 cells
 - Pointy-top hexes
-- Cell size is computed per board size (`computeLayout` in board.js) so the board
-  fits centered within the 800×600 space below the header — never hardcoded
+- Cell size is computed per board size (`computeLayout` in board.js) — never
+  hardcoded — from two candidate layouts, the larger board wins (`board.layout`):
+  - `'header'`: centered in the 800×600 space below the header strip (4:3 and
+    portrait screens);
+  - `'side'`: full height, centered at (400, 300), with the score pills moved
+    down the left info column (`LAYOUT.SIDE_W` / `SIDE_BOTTOM`). The flat-top
+    tray only has to clear the left column and the HUD column where its sloping
+    upper edges are, so on 16:9 the board grows ~21%.
+  `resizeCanvas()` re-runs `computeLayout` on every resize; the cached board
+  plate is keyed by the layout too.
 - One shared module (`hex.js`) for hex↔pixel conversion, used for both rendering
   and click/tap hit-testing
 

@@ -1,8 +1,10 @@
 /* Hexxagon — canvas scaling & page chrome.
-   The game is authored in a fixed 800x600 logical coordinate space, but the
-   canvas backing store is sized to the display's real device pixels (see
-   resizeCanvas() in game.js) so text and lines stay crisp instead of being
-   upscaled. The element itself is kept at a 4:3 ratio, capped at 1200x900. */
+   The game is authored in a logical coordinate space 600 tall with an 800-wide
+   centered field; the canvas backing store is sized to the display's real
+   device pixels (see resizeCanvas() in game.js) so text and lines stay crisp
+   instead of being upscaled. On a landscape screen the canvas fills the whole
+   window (the extra width becomes logical x < 0 and x > 800, see VIEW); on a
+   portrait one it is a 4:3 box. No size cap. */
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -19,20 +21,12 @@ body {
   justify-content: center;
 }
 
-/* Keep a 4:3 box that fits the viewport (limited by width OR height) and never
-   exceeds 1200x900. No object-fit letterboxing — the element IS the 4:3 image. */
+/* Landscape: the whole window. Portrait: a 4:3 box (height 75vw), letterboxed
+   above and below by body's flex centering. Fullscreen needs no rule of its
+   own: the HUD toggle fullscreens <html>, so the viewport becomes the screen. */
 #game {
-  width: min(100vw, 133.3333vh, 1200px);
-  aspect-ratio: 4 / 3;
-  max-height: 900px;
+  width: 100vw;
+  height: min(100vh, 75vw);
+  flex: none;
   display: block;
-}
-
-/* Fullscreen (the HUD toggle fullscreens <html>, see Game.toggleFullscreen).
-   Same centered 4:3 box, just uncapped so it fills the screen — the viewport
-   units above already do the fitting, and body's flex centering letterboxes it
-   on non-4:3 displays. */
-html:fullscreen #game {
-  width: min(100vw, 133.3333vh);
-  max-height: none;
 }
