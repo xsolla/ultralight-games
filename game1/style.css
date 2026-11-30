@@ -107,3 +107,51 @@ body {
 }
 
 .hud-column button svg { width: 30px; height: 30px; flex: none; display: block; }
+
+/* Portrait-only hint: a glowing phone that turns sideways, inviting the player
+   to rotate the device. It sits centered in the empty band above the game area
+   (the field band is --fh + 2 x --fm tall, centered) and never
+   covers the game. pointer-events: none so it can't eat a tap. Hidden
+   in landscape, where the game fills the window. */
+.rotate-hint {
+  --rotate-space: calc((100vh - var(--fh) - 2 * var(--fm)) / 2);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--rotate-space);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 50;
+}
+@media (orientation: portrait) {
+  .rotate-hint { display: flex; }
+}
+.rotate-hint svg {
+  width: clamp(28px, calc(var(--rotate-space) * 0.62), 96px);
+  height: auto;
+  overflow: visible;
+  color: #7ed8f0;
+  filter: drop-shadow(0 0 3px rgba(126, 216, 240, 0.95))
+          drop-shadow(0 0 12px rgba(126, 216, 240, 0.55));
+  animation: rotate-hint-glow 2.4s ease-in-out infinite;
+}
+.rotate-hint .rh-phone {
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+  animation: rotate-hint-turn 2.4s ease-in-out infinite;
+}
+@keyframes rotate-hint-turn {
+  0%, 20%  { transform: rotate(0deg); }
+  45%, 75% { transform: rotate(90deg); }
+  100%     { transform: rotate(0deg); }
+}
+@keyframes rotate-hint-glow {
+  0%, 100% { opacity: 0.72; }
+  50%      { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rotate-hint svg, .rotate-hint .rh-phone { animation: none; }
+}
