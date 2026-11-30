@@ -17,11 +17,14 @@
 ## Canvas & Rendering
 
 - Logical resolution: 800×600 (fixed, do not change). All game logic, collision, positioning and drawing use 800×600 coordinates only
-- CSS sizing: `.game-wrapper` is a 4:3 box, `width: min(calc(100vw - 56px), 133.3333vh, 1200px)`; the canvas fills it (`width: 100%; height: auto`). In fullscreen the 1200px cap is removed. The 56px leaves room for the HUD button column
+- CSS sizing: the play field is a 4:3 box `--fw` = `min(100vw - 92px, (100vh - 2 × --fm) × 4/3)` wide (`--fh` = 0.75 × that), no size cap; the 46px reserved on each side leaves room for the HUD button column, and `--fm` (16px) above and below keeps the frame line fully on screen. The canvas is **full window width** and field height plus both margins (`.game-shell`), so on a landscape screen it fills the window; on a portrait one it is a full-width band, letterboxed above and below
+- The field is centered in the canvas, at the `.game-frame` overlay's box: `resizeCanvas()` measures that element, so CSS is the single source of truth for where the field is. `Game.view = { x0, x1, y0, y1 }` is the visible logical range (e.g. `-175..975 × -23..623` on 16:9); the base `setTransform` puts logical (0, 0) on the field's top-left corner, so gameplay stays in 800×600 coordinates. The **field size never changes** — it drives gameplay
+- Surroundings (side areas and the top/bottom margins): the field's own background layer (play: gradient, light shafts, bokeh, ambient bubbles; title/records: navy + vignette + title bubbles) is tiled into them at field-size steps by `drawSideTiles()` and darkened by `SIDE_DIM_ALPHA`. Field content is clipped to the field (`clipToField()`), and the `.game-frame` DOM overlay draws the frame line on the seam
+- Pointer input goes through `clientToLogical()`; clicks outside the field are ignored and the reticle hides there (`isInField()`)
 - Backing store: `Game.resizeCanvas()` sizes `canvas.width/height` to the real device pixels the element covers (devicePixelRatio capped at 2, total scale capped by `MAX_BACKING_SCALE` = 2) and applies `ctx.setTransform()` so drawing code stays in 800×600 space. Runs on load, window resize and fullscreen change
 - Because of that: never reset the context transform outside a `save()/restore()` pair, never cache gradients across frames, and always map pointer coordinates through `getBoundingClientRect()`
 - No `image-rendering` hint — the canvas is rendered at native pixel density, so nothing is upscaled
-- HUD buttons (sound, exit, fullscreen) are DOM `<button>`s in a column to the right of the frame, outside the canvas, so they never swallow a click meant for a bubble. Fullscreen targets `<html>`, not the canvas
+- HUD buttons (sound, exit, fullscreen) are DOM `<button>`s in a column just right of the frame, outside the field, so they never swallow a click meant for a bubble. Fullscreen targets `<html>`, not the canvas
 
 ## Game rules (as implemented)
 

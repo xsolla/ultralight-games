@@ -8,9 +8,9 @@
 </head>
 <body>
   <div class="game-shell">
-    <div class="game-wrapper">
-      <canvas id="gameCanvas" width="800" height="600"></canvas>
-    </div>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <!-- Marks the 4:3 play field over the full-width canvas; clicks pass through. -->
+    <div class="game-frame"></div>
     <!-- HUD buttons live outside the frame so they can never swallow a click
          meant for a bubble. Icons are injected by game.js. -->
     <div class="hud-column">

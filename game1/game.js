@@ -93,6 +93,7 @@ const COMPLETE_MESSAGES = {
 // index.html so that file never contains both an <svg> and a <script> tag, which
 // the mini-app validator flags as XSS (same reason as game2).
 const MAX_BACKING_SCALE = 2;  // cap on backing-store pixels per logical pixel
+const SIDE_DIM_ALPHA    = 0.42; // darkening of the side areas beyond the field (≈ the vignette's edge)
 
 const HUD_ICONS = {
   sound: {
@@ -210,12 +211,19 @@ const Game = {
   sniperEndTimer: 0,   // safety timeout for the wait
 
   colorBleed: { r: 0, g: 0, b: 0, a: 0 }, // additive full-screen wash, tinted per pop, fades out
+  // Visible logical range. The 800x600 field is always fully shown and
+  // centered; the canvas extends past it (wide windows: x < 0 and x > CANVAS_W;
+  // always a small margin above and below for the frame) and the background
+  // continues there. Set by resizeCanvas().
+  view: { x0: 0, x1: CANVAS_W, y0: 0, y1: CANVAS_H },
+  frameEl: null,
   ambientField: [],    // drifting background bubbles behind gameplay
   cardAnimT: 0,        // 0->1 scale-fade-in progress for complete/records cards
 
   init() {
-    this.canvas = document.getElementById('gameCanvas');
-    this.ctx    = this.canvas.getContext('2d');
+    this.canvas  = document.getElementById('gameCanvas');
+    this.ctx     = this.canvas.getContext('2d');
+    this.frameEl = document.querySelector('.game-frame'); // marks the field; see resizeCanvas()
 
     this.initHudButtons();
     this.resizeCanvas();
@@ -506,10 +514,15 @@ const Game = {
     if (this.state === 'records') { this.drawRecordsScreen(); return; }
 
     const ctx = this.ctx;
-    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+    this.fillView(null);
 
     // Animated, per-mode background (drawn without shake so edges never gap)
     this.drawPlayBackground();
+
+    // Everything below belongs to the field; clip it there so particles, shards
+    // and popups stop at the frame exactly as they used to stop at the canvas edge.
+    ctx.save();
+    this.clipToField();
 
     // Shake only the world layer; HUD stays steady for readability
     ctx.save();
@@ -549,6 +562,7 @@ const Game = {
     if (this.gameMode === 'flash') this.drawTimerRing();
 
     if (this.gameMode === 'sniper') this.drawSniperHUD();
+    ctx.restore(); // field clip
 
     if (this.state === 'complete') this.drawCompleteScreen();
   },
@@ -846,11 +860,7 @@ const Game = {
   },
 
   onCanvasClick(e) {
-    const rect   = this.canvas.getBoundingClientRect();
-    const scaleX = CANVAS_W / rect.width;
-    const scaleY = CANVAS_H / rect.height;
-    const cx     = (e.clientX - rect.left) * scaleX;
-    const cy     = (e.clientY - rect.top)  * scaleY;
+    const { x: cx, y: cy } = this.clientToLogical(e);
 
     this.unlockAudio(); // resume the AudioContext on the first user gesture
 
@@ -890,6 +900,7 @@ const Game = {
     }
 
     if (this.sniperEnding) return; // clicks are spent; let the final pop resolve
+    if (!this.isInField(cx, cy)) return; // the side areas are scenery, not field
 
     for (let i = this.bubbles.length - 1; i >= 0; i--) {
       const b  = this.bubbles[i];
@@ -1015,14 +1026,88 @@ const Game = {
     const base  = (MODE_BG[this.gameMode] || MODE_BG.zen).hue;
     const drift = Math.sin(this.gameTime * 0.12) * 14;
     const h     = base + drift;
-    const g = ctx.createLinearGradient(0, 0, CANVAS_W * 0.35, CANVAS_H);
-    g.addColorStop(0, `hsl(${h}, 55%, 12%)`);
-    g.addColorStop(1, `hsl(${h + 24}, 62%, 5%)`);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-    this.drawLightShafts(h);
-    this.drawBokeh(h);
-    this.drawAmbientField();
+    const layer = () => {
+      const g = ctx.createLinearGradient(0, 0, CANVAS_W * 0.35, CANVAS_H);
+      g.addColorStop(0, `hsl(${h}, 55%, 12%)`);
+      g.addColorStop(1, `hsl(${h + 24}, 62%, 5%)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      this.drawLightShafts(h);
+      this.drawBokeh(h);
+      this.drawAmbientField();
+    };
+    ctx.save();
+    this.clipToField();
+    layer();
+    ctx.restore();
+    this.drawSideTiles(layer);
+    this.dimSides();
+  },
+
+  // ─── Surroundings (area outside the field) ───────────────────────────────────
+  // The field keeps its 800x600 size; the canvas area around it (side areas on
+  // wide windows, the frame margins above and below) shows copies of the
+  // field's own background layer, tiled at field-size steps (the drifting orbs
+  // and bubbles wrap at the field edges, so the copies continue them), then
+  // dimmed so the field stays the focus. The frame line in style.css sits on
+  // the seam.
+  clipToField() {
+    const { ctx } = this;
+    ctx.beginPath();
+    ctx.rect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.clip();
+  },
+
+  clipOutsideField() {
+    const { ctx } = this;
+    const { x0, x1, y0, y1 } = this.view;
+    ctx.beginPath();
+    ctx.rect(x0, y0, x1 - x0, y1 - y0);
+    ctx.rect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.clip('evenodd');
+  },
+
+  hasSurroundings() {
+    const { x0, x1, y0, y1 } = this.view;
+    return x0 < 0 || x1 > CANVAS_W || y0 < 0 || y1 > CANVAS_H;
+  },
+
+  // Fill the whole visible canvas with `style`, or clear it when style is null.
+  fillView(style) {
+    const { ctx } = this;
+    const { x0, x1, y0, y1 } = this.view;
+    if (style === null) { ctx.clearRect(x0, y0, x1 - x0, y1 - y0); return; }
+    ctx.fillStyle = style;
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  },
+
+  drawSideTiles(drawLayer) {
+    if (!this.hasSurroundings()) return;
+    const { ctx } = this;
+    const { x0, y0 } = this.view;
+    ctx.save();
+    this.clipOutsideField();
+    const nx = Math.max(0, Math.ceil(-x0 / CANVAS_W));
+    const ny = Math.max(0, Math.ceil(-y0 / CANVAS_H));
+    for (let ty = -ny; ty <= ny; ty++) {
+      for (let tx = -nx; tx <= nx; tx++) {
+        if (tx === 0 && ty === 0) continue;
+        ctx.save();
+        ctx.translate(tx * CANVAS_W, ty * CANVAS_H);
+        drawLayer();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  },
+
+  dimSides() {
+    if (!this.hasSurroundings()) return;
+    const { ctx } = this;
+    ctx.save();
+    this.clipOutsideField();
+    this.fillView(`rgba(0,0,0,${SIDE_DIM_ALPHA})`);
+    ctx.restore();
   },
 
   drawLightShafts(hue) {
@@ -1162,8 +1247,7 @@ const Game = {
     const { ctx } = this;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = `rgba(${b.r},${b.g},${b.b},${b.a})`;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    this.fillView(`rgba(${b.r},${b.g},${b.b},${b.a})`);
     ctx.restore();
   },
 
@@ -1636,8 +1720,8 @@ const Game = {
   },
 
   // The <html> element goes fullscreen, not the canvas or its frame: style.css
-  // sizes .game-wrapper as a 4:3 box against viewport units, so making the
-  // viewport the screen keeps that box shape and leaves the HUD column beside it.
+  // sizes the field (--fw/--fh) against viewport units, so making the viewport
+  // the screen keeps that box shape and leaves the HUD column beside it.
   // Fullscreening an inner element instead would let the UA stretch it to
   // 100%x100% and break both the aspect ratio and the button column's placement.
   toggleFullscreen() {
@@ -1663,18 +1747,52 @@ const Game = {
   // ctx.translate is inside a save/restore pair), no gradient is cached across
   // frames, clearRect uses logical coordinates, and both pointer handlers already
   // derive their mapping from getBoundingClientRect().
+  //
+  // The element spans the full window width and the field height plus margins
+  // (style.css); the field itself is wherever the .game-frame overlay is, so the
+  // logical view is derived from that box: one logical px = frame width / 800,
+  // and everything around the field becomes negative / beyond-800x600 logical
+  // coordinates (this.view). The base transform puts logical (0, 0) on the
+  // field's top-left corner, so all gameplay code keeps working in 800x600.
   resizeCanvas() {
-    const rect = this.canvas.getBoundingClientRect();
+    const rect  = this.canvas.getBoundingClientRect();
+    const frame = this.frameEl ? this.frameEl.getBoundingClientRect() : rect;
+    const cssW  = rect.width  || CANVAS_W;
+    const cssH  = rect.height || CANVAS_H;
+    const u     = (frame.width || cssW) / CANVAS_W;   // CSS px per logical px
+    const v = this.view;
+    v.x0 = (rect.left - frame.left) / u;
+    v.y0 = (rect.top  - frame.top)  / u;
+    v.x1 = v.x0 + cssW / u;
+    v.y1 = v.y0 + cssH / u;
+
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const k = Math.min(((rect.width || CANVAS_W) / CANVAS_W) * dpr, MAX_BACKING_SCALE);
-    const bw = Math.max(1, Math.round(CANVAS_W * k));
-    const bh = Math.max(1, Math.round(CANVAS_H * k));
+    const k = Math.min(u * dpr, MAX_BACKING_SCALE);
+    const bw = Math.max(1, Math.round((v.x1 - v.x0) * k));
+    const bh = Math.max(1, Math.round((v.y1 - v.y0) * k));
     if (this.canvas.width !== bw || this.canvas.height !== bh) {
       this.canvas.width  = bw;
       this.canvas.height = bh;
     }
-    // Setting width/height resets the context, so (re)apply the logical scale.
-    this.ctx.setTransform(bw / CANVAS_W, 0, 0, bh / CANVAS_H, 0, 0);
+    // Setting width/height resets the context, so (re)apply the logical scale,
+    // shifted so logical (0, 0) is the field's top-left corner.
+    const sx = bw / (v.x1 - v.x0), sy = bh / (v.y1 - v.y0);
+    this.ctx.setTransform(sx, 0, 0, sy, -v.x0 * sx, -v.y0 * sy);
+  },
+
+  // Client px -> logical 800x600 coordinates, through the same view. Points
+  // around the field come back outside 0..CANVAS_W / 0..CANVAS_H.
+  clientToLogical(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const { x0, x1, y0, y1 } = this.view;
+    return {
+      x: x0 + (e.clientX - rect.left) * ((x1 - x0) / rect.width),
+      y: y0 + (e.clientY - rect.top)  * ((y1 - y0) / rect.height),
+    };
+  },
+
+  isInField(x, y) {
+    return x >= 0 && x <= CANVAS_W && y >= 0 && y <= CANVAS_H;
   },
 
   // ─── Sound ───────────────────────────────────────────────────────────────────
@@ -1795,16 +1913,32 @@ const Game = {
 
   // ─── Records screen ───────────────────────────────────────────────────────────
 
+  // Title / records backdrop: flat navy + vignette, plus (title only) the
+  // drifting bubble field. Drawn in the field and tiled into the side areas.
+  drawMenuBackdrop(withField) {
+    const { ctx } = this;
+    const layer = () => {
+      ctx.fillStyle = '#0d1b2a';
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      const vig = ctx.createRadialGradient(CANVAS_W/2, CANVAS_H/2, 200, CANVAS_W/2, CANVAS_H/2, 500);
+      vig.addColorStop(0, 'rgba(20,60,100,0.0)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.45)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      if (withField) this.drawTitleField();
+    };
+    ctx.save();
+    this.clipToField();
+    layer();
+    ctx.restore();
+    this.drawSideTiles(layer);
+    this.dimSides();
+  },
+
   drawRecordsScreen() {
     const { ctx } = this;
 
-    ctx.fillStyle = '#0d1b2a';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-    const vig = ctx.createRadialGradient(CANVAS_W/2, CANVAS_H/2, 200, CANVAS_W/2, CANVAS_H/2, 500);
-    vig.addColorStop(0, 'rgba(20,60,100,0.0)');
-    vig.addColorStop(1, 'rgba(0,0,0,0.45)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    this.drawMenuBackdrop(false);
 
     // Card entrance: scale + fade in (visual only; hit rects stay at final coords)
     const ease = 1 - (1 - this.cardAnimT) ** 3;
@@ -1996,8 +2130,7 @@ const Game = {
   drawCompleteScreen() {
     const { ctx } = this;
 
-    ctx.fillStyle = 'rgba(0,0,0,0.65)';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    this.fillView('rgba(0,0,0,0.65)');
 
     // Card entrance: scale + fade in (visual only; hit rects stay at final coords)
     const ease = 1 - (1 - this.cardAnimT) ** 3;
@@ -2182,14 +2315,14 @@ const Game = {
   },
 
   onCanvasMouseMove(e) {
-    const rect   = this.canvas.getBoundingClientRect();
-    const scaleX = CANVAS_W / rect.width;
-    const scaleY = CANVAS_H / rect.height;
-    const cx     = (e.clientX - rect.left) * scaleX;
-    const cy     = (e.clientY - rect.top)  * scaleY;
+    const { x: cx, y: cy } = this.clientToLogical(e);
+    const inField = this.isInField(cx, cy);
 
-    this.mouseX = cx; this.mouseY = cy;
-    if (this.state === 'playing') this.pushCursorPoint(cx, cy);
+    // Outside the field the reticle hides (mouseX < -50 is its "off" value) and
+    // the normal cursor comes back, so the side areas never read as aimable.
+    if (inField) { this.mouseX = cx; this.mouseY = cy; }
+    else         { this.mouseX = -100; this.mouseY = -100; }
+    if (this.state === 'playing' && inField) this.pushCursorPoint(cx, cy);
 
     if (this.state === 'complete') {
       if (this.completeOkRect) {
@@ -2212,7 +2345,8 @@ const Game = {
     // Nothing clickable is drawn over the field any more — the HUD buttons live
     // outside the frame — so the custom reticle owns the cursor throughout play.
     if (this.state === 'playing') {
-      if (this.canvas.style.cursor !== 'none') this.canvas.style.cursor = 'none';
+      const want = inField ? 'none' : 'default';
+      if (this.canvas.style.cursor !== want) this.canvas.style.cursor = want;
       return;
     }
 
@@ -2230,16 +2364,7 @@ const Game = {
   drawTitleScreen() {
     const { ctx } = this;
 
-    ctx.fillStyle = '#0d1b2a';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-
-    const vig = ctx.createRadialGradient(CANVAS_W/2, CANVAS_H/2, 200, CANVAS_W/2, CANVAS_H/2, 500);
-    vig.addColorStop(0, 'rgba(20,60,100,0.0)');
-    vig.addColorStop(1, 'rgba(0,0,0,0.45)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-
-    this.drawTitleField();
+    this.drawMenuBackdrop(true);
     this.drawDecoBubbles();
 
     // Xsolla wordmark, top-left. Mirrors the HUD button column on the right,

@@ -2,40 +2,41 @@
   box-sizing: border-box;
 }
 
+/* --fw / --fh: the 4:3 play field (800x600 logical) as the largest box that fits
+   the window while leaving room for the HUD button column beside its right
+   edge (30px button + 10px gap + 6px slack = 46px, reserved on BOTH sides so
+   the field stays centered), and a --fm margin above and below so the frame
+   line drawn around the field always stays on screen. No size cap. */
+:root {
+  --fm: 16px;
+  --fw: min(calc(100vw - 92px), calc((100vh - 2 * var(--fm)) * 4 / 3));
+  --fh: calc(var(--fw) * 0.75);
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
 body {
   margin: 0;
   background: #1a1a2e;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 100vh;
   font-family: sans-serif;
 }
 
-/* The game frame plus the HUD button column that runs down its right edge,
-   outside it. The column is fixed-size chrome, so the frame's width budget has
-   to leave room for it (30px button + 10px gap + slack = 56px below). */
+/* Full window width, field height plus the margins. The canvas covers all of
+   it: the field is drawn centered and the game's animated background continues
+   around it (see Game.view / resizeCanvas in game.js). On a landscape screen
+   this is the whole window; on a portrait one it is a full-width band,
+   letterboxed above and below by body's flex centering. */
 .game-shell {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-/* A 4:3 box that fits the viewport (limited by width OR height) and never
-   exceeds 1200px wide. The canvas's own 800x600 attributes supply the ratio, so
-   the height follows from the width.
-   This replaces an earlier @media (min-width: 1200px) rule that re-declared
-   width: 800px and so never actually grew the game past its native size. */
-.game-wrapper {
   position: relative;
-  width: min(calc(100vw - 56px), 133.3333vh, 1200px);
-  line-height: 0;
-  border-radius: 6px;
-  box-shadow:
-    0 0 0 2px #2a2a4a,
-    0 0 0 4px #0f3460,
-    0 8px 40px rgba(0, 0, 0, 0.7);
-  overflow: hidden;
+  width: 100vw;
+  height: min(100vh, calc(var(--fh) + 2 * var(--fm)));
+  flex: none;
 }
 
 /* No image-rendering hint: resizeCanvas() in game.js sizes the backing store to
@@ -43,28 +44,41 @@ body {
 #gameCanvas {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   cursor: crosshair;
 }
 
-/* Fullscreen (the HUD toggle fullscreens <html>, see Game.toggleFullscreen).
-   Same 4:3 box, just uncapped so it fills the display. body's flex centering
-   letterboxes it, and the frame still reads deliberately against those bars. */
-html:fullscreen .game-wrapper {
-  width: min(calc(100vw - 56px), 133.3333vh);
+/* The frame marks the 4:3 field — the walls the bubbles bounce off. It is an
+   overlay on the canvas (clicks pass through), positioned without transforms.
+   resizeCanvas() in game.js reads this element's box to place the field, so
+   it is the single source of truth for where the field is. */
+.game-frame {
+  position: absolute;
+  top: calc(50% - var(--fh) / 2);
+  left: calc(50% - var(--fw) / 2);
+  width: var(--fw);
+  height: var(--fh);
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 2px #2a2a4a,
+    0 0 0 4px #0f3460,
+    0 8px 40px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
 }
 
-/* HUD icon buttons. Size, radius and colors match the other three games in this
-   repo (game3/js/render.js is the reference): 30x30, radius 8, 6px gap. Unlike
-   those, these sit outside the frame — clicking bubbles is this game's entire
-   interaction, so a button painted over the field would eat shots. They stay a
-   fixed 30px rather than scaling with the frame: they are page chrome, not part
-   of the 800x600 game space. */
+/* HUD icon buttons. Size, radius and colors match the other games in this repo
+   (game3/js/render.js is the reference): 30x30, radius 8, 6px gap. They sit
+   outside the frame, just right of the field — clicking bubbles is this game's
+   entire interaction, so a button painted over the field would eat shots. They
+   stay a fixed 30px rather than scaling: they are page chrome, not part of the
+   800x600 game space. Top-aligned with the field. */
 .hud-column {
+  position: absolute;
+  left: calc(50% + var(--fw) / 2 + 10px);
+  top: calc(50% - var(--fh) / 2);
   display: flex;
   flex-direction: column;
   gap: 6px;
-  flex: none;
 }
 
 .hud-column button {

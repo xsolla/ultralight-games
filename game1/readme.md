@@ -34,9 +34,9 @@ assets/
 ## Canvas & Rendering
 
 - **Logical resolution:** 800×600 (fixed). All collision, positioning, spawn and drawing logic uses these coordinates only
-- **CSS sizing:** `.game-wrapper` is a 4:3 box of `min(100vw − 56px, 133.33vh, 1200px)` width; the canvas fills it. Fullscreen removes the 1200px cap
+- **CSS sizing:** the play field is a 4:3 box of `min(100vw − 92px, 133.33vh)` width, centered. The canvas spans the full window width at field height, so on landscape screens the game's background continues (dimmed) into the side areas while the field itself keeps its 4:3 shape
 - **Sharpness:** `Game.resizeCanvas()` resizes the canvas backing store to the pixels it actually covers (devicePixelRatio capped at 2) and applies a base transform, so the game renders at native density instead of being upscaled. It runs on load, window resize and fullscreen change
-- **HUD buttons** are DOM elements in a column to the right of the frame, outside the canvas, so they can never eat a click meant for a bubble
+- **HUD buttons** are DOM elements in a column just right of the frame, outside the field, so they can never eat a click meant for a bubble
 
 ---
 
