@@ -21,12 +21,11 @@
 
 ## Canvas & Rendering
 - Native resolution: **800×600** (fixed — do not change)
-- Canvas draws at 800×600 natively
-- CSS scales it responsively (`width: 100%`) while preserving the 800×600 aspect ratio
-- Cap max rendered size at 1200×900 on large screens (via `max-width`/`max-height` on the canvas)
-- Use `image-rendering: crisp-edges` (with `pixelated` fallback) to keep pixels sharp when scaled up
-- All game logic, collision, and positioning use **800×600 coordinates only**
-- Do NOT implement dynamic `canvas.width` / `canvas.height` resizing
+- All game logic, collision, drawing and positioning use **800×600 logical coordinates only**
+- `#game-root` is a 4:3 box sized by CSS to fit the viewport, capped at 1200×900 (uncapped in fullscreen); the canvas fills it at 100%
+- `--u` in `index.html` is one logical pixel in CSS px (`min(100vw, 133.33vh, 1200px) / 800`); every DOM overlay size is written as `calc(N * var(--u))` so the HTML layer tracks the canvas
+- Do NOT scale the page with a CSS `transform` (the old `scale.js`): it was the suspected cause of the iframe lagging visibly when dragged in the overlay host, and no other game in the repo does it
+- `resizeCanvas()` sizes the canvas **backing store** to the real device pixels it covers (DPR capped at 2) and applies a base `setTransform` mapping 800×600 onto it, so no `image-rendering` hint is used
 
 ---
 

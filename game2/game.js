@@ -1654,8 +1654,8 @@ const canvas = document.getElementById('gameCanvas');
 const ctx    = canvas.getContext('2d');
 
 // ─── Backing-store resolution ───────────────────────────────────────────────
-// The canvas element stays 800x600 CSS px; scale.js scales #game-root (and with
-// it this canvas and every DOM overlay) via transform. What changes here is the
+// CSS sizes #game-root (and this canvas, at 100% of it) to a 4:3 box that fits
+// the viewport; see the --u notes in index.html. What changes here is the
 // canvas's BACKING STORE, which is sized to the real device pixels the element
 // covers, so the game renders at native resolution instead of being upscaled
 // from a fixed 800x600 bitmap.
@@ -1672,7 +1672,7 @@ const ctx    = canvas.getContext('2d');
 const MAX_BACKING_SCALE = 2;
 
 function resizeCanvas() {
-  const rect = canvas.getBoundingClientRect();   // reflects scale.js's transform
+  const rect = canvas.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const k = Math.min(((rect.width || CANVAS_W) / CANVAS_W) * dpr, MAX_BACKING_SCALE);
   const bw = Math.max(1, Math.round(CANVAS_W * k));
@@ -1722,20 +1722,16 @@ const exitBtn = document.getElementById('exitBtn');
 if (exitBtn) {
   exitBtn.innerHTML = `<svg viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M19.282 10.244 A6.4 6.4 0 1 1 10.718 10.244"></path><path d="M15 6.6 L15 14.6"></path></svg>`;
 }
-function showExit() { if (exitBtn) exitBtn.hidden = false; layoutHudColumn(); }
-function hideExit() { if (exitBtn) exitBtn.hidden = true;  layoutHudColumn(); }
+// index.html moves the fullscreen button up into exit's slot whenever exit is
+// hidden (an #exitBtn:not([hidden]) ~ #fullscreenBtn rule), so toggling the
+// attribute is all the HUD column needs.
+function showExit() { if (exitBtn) exitBtn.hidden = false; }
+function hideExit() { if (exitBtn) exitBtn.hidden = true; }
 
 // ─── Fullscreen ─────────────────────────────────────────────────────────────
 // Unlike the other games, this button is also available on the title screen —
 // the sound button already is, since both live in the DOM above the overlays.
 const fullscreenBtn = document.getElementById('fullscreenBtn');
-
-// Keep the HUD column contiguous. Exit only exists during a run, so when it is
-// hidden the fullscreen button moves up into its slot rather than leaving a gap.
-function layoutHudColumn() {
-  if (!fullscreenBtn) return;
-  fullscreenBtn.style.top = (exitBtn && !exitBtn.hidden) ? '88px' : '52px';
-}
 
 // 30-unit viewBox, so 1 SVG unit = 1 logical px — the same corner-bracket
 // geometry the canvas games draw (center 15,15, nominal half-size s=8, bracket
@@ -1772,9 +1768,9 @@ function updateFullscreenButton() {
 }
 
 // The <html> element goes fullscreen, not #game-root: the UA stylesheet forces a
-// fullscreen element to width/height 100% !important, which would fight
-// #game-root's fixed 800x600 box and the transform-based scaling built on it.
-// Making the viewport the screen instead lets scale.js do the work unchanged.
+// fullscreen element to width/height 100% !important, which would stretch
+// #game-root out of 4:3. Making the viewport the screen instead lets the
+// html:fullscreen rule in index.html refit the same box, uncapped.
 function toggleFullscreen() {
   if (isFullscreen()) {
     const exit = document.exitFullscreen || document.webkitExitFullscreen;
@@ -2622,9 +2618,8 @@ initAudio();
 initSky();
 resizeCanvas();
 updateFullscreenButton();
-layoutHudColumn();
 
-// scale.js changes the element's rendered size on both of these, so the backing
+// The CSS box changes the element's rendered size on both of these, so the backing
 // store has to be rebuilt to match. fullscreenchange can fire before layout has
 // settled on the new box, so re-measure next frame too — otherwise exiting
 // leaves the backing store at its fullscreen size.
