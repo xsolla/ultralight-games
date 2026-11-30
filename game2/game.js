@@ -82,6 +82,10 @@ const BUILDING_DROP           = 0.18;
 const BUILDING_SINK_FADE_WZ   = 2.6;
 const BUILDING_WINDOW_NEAR_WZ = 5.0;
 const BUILDING_WINDOW_ROWS    = 5;
+// Foundations: each building continues this far below its ground line (world
+// units, same scale as BUILDING_H_*), fading into the backdrop haze, so the
+// city reads as towers rising out of a deep valley under the elevated road.
+const BUILDING_SINK           = 1.6;
 
 // Math Complexity
 const FRACTION_START_TIME      = 10;
@@ -191,6 +195,7 @@ const POP_GLYPHS          = ['+', '.', '·', '+'];
 const COLORS = {
   gutter:       '#0e0e18',
   roadFar:      '#0f0f1c',
+  roadMid:      '#151528',
   roadNear:     '#1a1a2e',
   roadEdge:     '#2a2a44',
   dashFill:     '#3a3a60',
@@ -374,6 +379,39 @@ function wz2y(wz) {
 // ═══════════════════════════════════════════════════════════════════
 //  DASH PARAMETERS
 // ═══════════════════════════════════════════════════════════════════
+// Road haze: the far end of the road dissolves into the backdrop instead of
+// converging to a visible point. Depths in world-Z (relZ) from the camera; the
+// road (surface, edge lines, dashes, edge zones) is fully transparent beyond
+// FAR and fully opaque nearer than NEAR, with a smooth ramp between. Gates and
+// rivals spawn at GATE_SPAWN_WZ (10), inside the ramp, so they appear to come
+// out of the haze along with the road.
+const ROAD_HAZE_FAR_WZ  = 14;
+const ROAD_HAZE_NEAR_WZ = 6;
+const ROAD_HAZE_SAMPLES = 6;   // gradient stops used to approximate the smooth ramp
+
+// 0 (hidden in haze) .. 1 (clear) for a point on the road at screen y.
+function roadHazeAlpha(y) {
+  const y0 = wz2y(ROAD_HAZE_FAR_WZ), y1 = wz2y(ROAD_HAZE_NEAR_WZ);
+  const t = Math.max(0, Math.min(1, (y - y0) / (y1 - y0)));
+  return t * t * (3 - 2 * t);
+}
+
+// Vertical gradient from HORIZON_Y to CANVAS_H: `colorAt(t)` (rgb array, t in
+// 0..1 along that span) multiplied by the road haze alpha.
+function roadHazeGradient(ctx, colorAt) {
+  const span = CANVAS_H - HORIZON_Y;
+  const y0 = wz2y(ROAD_HAZE_FAR_WZ), y1 = wz2y(ROAD_HAZE_NEAR_WZ);
+  const g = ctx.createLinearGradient(0, HORIZON_Y, 0, CANVAS_H);
+  g.addColorStop(0, rgbaStr(colorAt(0), 0));
+  for (let i = 0; i <= ROAD_HAZE_SAMPLES; i++) {
+    const y = y0 + (y1 - y0) * (i / ROAD_HAZE_SAMPLES);
+    const t = (y - HORIZON_Y) / span;
+    g.addColorStop(t, rgbaStr(colorAt(t), roadHazeAlpha(y)));
+  }
+  g.addColorStop(1, rgbaStr(colorAt(1), 1));
+  return g;
+}
+
 const DASH_PERIOD  = 2.2;
 const DASH_LENGTH  = 0.85;
 const DASH_MAX_WZ  = 40;
@@ -395,6 +433,7 @@ const FAR_SKYLINE_PARALLAX = 2.4;  // px of drift per unit cameraZ (slow)
 const FAR_SKYLINE_MIN_H    = 8;
 const FAR_SKYLINE_MAX_H    = 30;
 const FAR_SKYLINE_ALPHA    = 0.42;
+const FAR_SKYLINE_SINK     = 46;   // px the distant towers continue below the horizon, fading into the haze
 
 // Deterministic 0..1 hash for stable far-skyline tower shapes across frames.
 function farHash(n) {
@@ -451,17 +490,39 @@ const Game = {
 // ═══════════════════════════════════════════════════════════════════
 //  DRAW: Road surface
 // ═══════════════════════════════════════════════════════════════════
-function drawRoad(ctx) {
-  // Dynamic day-cycle backdrop: zenith colour up top, warm/cool glow band
-  // near the road apex, darkened toward the lower side gutters for depth.
+// Backdrop gradient stops, shared by drawBackdrop() and backdropRgbAt() so the
+// haze that buildings fade into is exactly the colour painted behind them.
+const BACKDROP_HORIZON_STOP = 0.12;  // fraction of CANVAS_H where the horizon colour peaks
+const BACKDROP_LOW_SHADE    = 0.28;  // horizon colour multiplier at the bottom edge
+
+// Backdrop colour (rgb array) at screen y for the given sky colours.
+function backdropRgbAt(y, skyC) {
+  const t = Math.max(0, Math.min(1, y / CANVAS_H));
+  if (t <= BACKDROP_HORIZON_STOP) return lerpRgb(skyC.top, skyC.horizon, t / BACKDROP_HORIZON_STOP);
+  return lerpRgb(skyC.horizon, shadeRgb(skyC.horizon, BACKDROP_LOW_SHADE),
+                 (t - BACKDROP_HORIZON_STOP) / (1 - BACKDROP_HORIZON_STOP));
+}
+
+function rgbaStr(c, a) {
+  return `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
+}
+
+// Dynamic day-cycle backdrop: zenith colour up top, warm/cool glow band near the
+// road apex, darkened toward the lower side gutters. Doubles as the haze the
+// building foundations and far skyline fade into.
+function drawBackdrop(ctx) {
   const skyC = currentSkyColors();
   const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
-  skyGrad.addColorStop(0,    rgbStr(skyC.top));
-  skyGrad.addColorStop(0.12, rgbStr(skyC.horizon));
-  skyGrad.addColorStop(1,    rgbStr(shadeRgb(skyC.horizon, 0.28)));
+  skyGrad.addColorStop(0,                     rgbStr(skyC.top));
+  skyGrad.addColorStop(BACKDROP_HORIZON_STOP, rgbStr(skyC.horizon));
+  skyGrad.addColorStop(1,                     rgbStr(shadeRgb(skyC.horizon, BACKDROP_LOW_SHADE)));
   ctx.fillStyle = skyGrad;
   ctx.fillRect(Game.view.x0, 0, Game.view.x1 - Game.view.x0, CANVAS_H);
+}
 
+// Drawn after the buildings: the road is an elevated deck, nearer to the camera
+// than the building foundations below it, so it must cover them.
+function drawRoad(ctx) {
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(VP_X, HORIZON_Y);
@@ -469,16 +530,16 @@ function drawRoad(ctx) {
   ctx.lineTo(ROAD_LEFT_BTM,  CANVAS_H);
   ctx.closePath();
 
-  const grad = ctx.createLinearGradient(0, HORIZON_Y, 0, CANVAS_H);
-  grad.addColorStop(0,   COLORS.roadFar);
-  grad.addColorStop(0.6, '#151528');
-  grad.addColorStop(1,   COLORS.roadNear);
-  ctx.fillStyle = grad;
+  // Surface: far → mid → near tones (mid at 0.6), faded out into the haze at
+  // the far end so the road's tip never shows.
+  const far = hexToRgb(COLORS.roadFar), mid = hexToRgb(COLORS.roadMid), near = hexToRgb(COLORS.roadNear);
+  ctx.fillStyle = roadHazeGradient(ctx, t => t < 0.6 ? lerpRgb(far, mid, t / 0.6) : lerpRgb(mid, near, (t - 0.6) / 0.4));
   ctx.fill();
   ctx.restore();
 
   ctx.save();
-  ctx.strokeStyle = COLORS.roadEdge;
+  const edge = hexToRgb(COLORS.roadEdge);
+  ctx.strokeStyle = roadHazeGradient(ctx, () => edge);
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(VP_X, HORIZON_Y); ctx.lineTo(ROAD_LEFT_BTM,  CANVAS_H);
@@ -692,6 +753,10 @@ function drawCenterDashes(ctx) {
 
     if (yBottom <= HORIZON_Y) continue;
 
+    const haze = roadHazeAlpha(yBottom);
+    if (haze <= 0.01) continue;
+    ctx.globalAlpha = haze;
+
     const hwTop    = roadAt(yTop).hw    * DASH_W_FRAC;
     const hwBottom = roadAt(yBottom).hw * DASH_W_FRAC;
 
@@ -718,15 +783,23 @@ function drawFarSkyline(ctx) {
   const iMin   = Math.floor(Game.view.x0 / FAR_SKYLINE_SPACING) - 1;
   const iMax   = Math.ceil (Game.view.x1 / FAR_SKYLINE_SPACING) + 1;
 
+  // Below the horizon each tower keeps going down, fading out into the haze.
+  const tintRgb = shadeRgb(currentSkyColors().horizon, 0.34);
+  const sinkGrad = ctx.createLinearGradient(0, HORIZON_Y, 0, HORIZON_Y + FAR_SKYLINE_SINK);
+  sinkGrad.addColorStop(0, rgbaStr(tintRgb, 1));
+  sinkGrad.addColorStop(1, rgbaStr(tintRgb, 0));
+
   ctx.save();
   ctx.globalAlpha = FAR_SKYLINE_ALPHA;
-  ctx.fillStyle   = tint;
   for (let i = iMin; i <= iMax; i++) {
     const idx = base + i;
     const x   = i * FAR_SKYLINE_SPACING - off;
     const w   = FAR_SKYLINE_SPACING * (0.55 + farHash(idx * 2.3) * 0.4);
     const h   = FAR_SKYLINE_MIN_H + farHash(idx) * (FAR_SKYLINE_MAX_H - FAR_SKYLINE_MIN_H);
+    ctx.fillStyle = tint;
     ctx.fillRect(x, HORIZON_Y - h, w, h); // towers rise from the horizon into the sky
+    ctx.fillStyle = sinkGrad;
+    ctx.fillRect(x, HORIZON_Y, w, FAR_SKYLINE_SINK);
   }
   ctx.restore();
 }
@@ -735,6 +808,7 @@ function drawFarSkyline(ctx) {
 function drawBuildings(ctx) {
   const cz = Game.cameraZ;
   const lerp = (a, b, t) => a + (b - a) * t;
+  const skyC = currentSkyColors();
 
   const list = [];
   for (const sideSign of [-1, 1]) {
@@ -769,6 +843,8 @@ function drawBuildings(ctx) {
     const groundB = HORIZON_Y + (1 + BUILDING_DROP)            * dB;
     const topF    = HORIZON_Y + (1 + BUILDING_DROP - b.height) * dF;
     const topB    = HORIZON_Y + (1 + BUILDING_DROP - b.height) * dB;
+    const sinkF   = HORIZON_Y + (1 + BUILDING_DROP + BUILDING_SINK) * dF;
+    const sinkB   = HORIZON_Y + (1 + BUILDING_DROP + BUILDING_SINK) * dB;
     const fInner = VP_X + innerX / relZf, fOuter = VP_X + outerX / relZf;
     const bInner = VP_X + innerX / relZb, bOuter = VP_X + outerX / relZb;
 
@@ -780,6 +856,42 @@ function drawBuildings(ctx) {
 
     // Atmospheric perspective: distant buildings recede into the dusk-blue fog tint.
     const fogAmt = clamp01((b.relZ - BUILDING_NEAR_CULL) / (BUILDING_FAR_WZ - BUILDING_NEAR_CULL)) * 0.6;
+
+    // Foundations: the facade continues below the ground line down to the sink
+    // depth, fading to transparent so it dissolves into the backdrop haze.
+    const hazeClear = rgbaStr(backdropRgbAt(Math.min(sinkF, CANVAS_H), skyC), 0);
+    const depthFade = (y) => { const s = clamp01((y - groundF) / (sinkF - groundF)); return (1 - s) * (1 - s); };
+    {
+      const fFaceL = Math.min(fInner, fOuter);
+      const fFaceW = Math.abs(fOuter - fInner);
+      const gF = ctx.createLinearGradient(0, groundF, 0, sinkF);
+      gF.addColorStop(0, facadeTone(b.front, 0.55, fogAmt));
+      gF.addColorStop(1, hazeClear);
+      ctx.fillStyle = gF;
+      ctx.fillRect(fFaceL, groundF, fFaceW, sinkF - groundF);
+
+      const gS = ctx.createLinearGradient(0, (groundF + groundB) / 2, 0, (sinkF + sinkB) / 2);
+      gS.addColorStop(0, facadeTone(b.front, 0.62, fogAmt));
+      gS.addColorStop(1, hazeClear);
+      ctx.fillStyle = gS;
+      ctx.beginPath();
+      ctx.moveTo(fInner, groundF); ctx.lineTo(bInner, groundB);
+      ctx.lineTo(bInner, sinkB);   ctx.lineTo(fInner, sinkF);
+      ctx.closePath(); ctx.fill();
+
+      // Corner edges and the neon rim keep going down and fade with the facade.
+      const edgeFade = (x, y0, y1, color, width) => {
+        const g = ctx.createLinearGradient(0, y0, 0, y1);
+        g.addColorStop(0, color);
+        g.addColorStop(1, hazeClear);
+        ctx.strokeStyle = g;
+        ctx.lineWidth   = width;
+        ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+      };
+      edgeFade(fOuter, groundF, sinkF, COLORS.buildingEdge, Math.max(1, 1.2 / relZf));
+      edgeFade(bInner, groundB, sinkB, COLORS.buildingEdge, Math.max(1, 1.2 / relZf));
+      edgeFade(fInner, groundF, sinkF, b.neon,              Math.max(1, 2 / relZf));
+    }
 
     // Roof: lit top face (base tone brightened), hazed with distance.
     ctx.fillStyle = facadeTone(b.front, 1.55, fogAmt);
@@ -870,17 +982,28 @@ function drawBuildings(ctx) {
         const cols = Math.max(1, Math.min(6, Math.round(b.width / 32)));
         const litCol = Math.floor(buildingHash(b.k, b.saltBase + 20) * cols); // one always-lit "elevator" column
         const cw = faceW / cols, ch = faceH / rows, mx = cw * 0.30, my = ch * 0.32;
+        // Rows keep going below the ground line into the foundations, dimming
+        // with depth (no bloom there, to keep the extra rows cheap).
+        const sinkRows = Math.ceil(BUILDING_SINK / b.height * rows);
         if (near) ctx.shadowBlur = 4;
-        for (let r = 0; r < rows; r++)
+        for (let r = 0; r < rows + sinkRows; r++) {
+          if (r >= rows) {
+            const a = depthFade(topF + (r + 0.5) * ch);
+            if (a <= 0.01) break;
+            if (r === rows) ctx.shadowBlur = 0;
+            ctx.globalAlpha = winFade * a;
+          }
           for (let c = 0; c < cols; c++) {
             const isCol = c === litCol;
             if (!isCol && buildingHash(b.k * 131 + r * 13 + c, b.saltBase + 5) > litThresh) continue;
             const warm = buildingHash(b.k * 57 + r * 7 + c, b.saltBase + 21) < 0.30;
             ctx.fillStyle = warm ? WIN_WARM : WIN_COOL;
-            if (near) ctx.shadowColor = ctx.fillStyle;
+            if (near && r < rows) ctx.shadowColor = ctx.fillStyle;
             ctx.fillRect(faceL + c * cw + mx, topF + r * ch + my, cw - 2 * mx, ch - 2 * my);
           }
+        }
         if (near) ctx.shadowBlur = 0;
+        ctx.globalAlpha = winFade;
       }
 
       if (Math.abs(fInner - bInner) > 4) {
@@ -892,7 +1015,15 @@ function drawBuildings(ctx) {
           const yt = topF    + (topB    - topF)    * u;
           return yb + (yt - yb) * v;
         };
-        for (let r = 0; r < rows; r++)
+        const sinkRowsS = Math.ceil(BUILDING_SINK / b.height * rows);
+        for (let r = -sinkRowsS; r < rows; r++) {
+          if (r < 0) {
+            const a = depthFade(py(0, (r + 0.5) / rows));
+            if (a <= 0.01) continue;
+            ctx.globalAlpha = winFade * a;
+          } else {
+            ctx.globalAlpha = winFade;
+          }
           for (let c = 0; c < sCols; c++) {
             if (buildingHash(b.k * 131 + r * 13 + c, b.saltBase + 7) > litThresh) continue;
             const warm = buildingHash(b.k * 57 + r * 7 + c, b.saltBase + 22) < 0.30;
@@ -907,6 +1038,7 @@ function drawBuildings(ctx) {
             ctx.closePath();
             ctx.fill();
           }
+        }
       }
       ctx.globalAlpha = fade;
     }
@@ -984,9 +1116,12 @@ function drawEdgeZones(ctx) {
   grad.addColorStop(0.93, 'rgba(0,0,0,0)');
   grad.addColorStop(1,    COLORS.edgeDanger);
 
+  // Start where the road emerges from the haze, not at the hidden tip.
+  const yTop = wz2y(ROAD_HAZE_FAR_WZ), top = roadAt(yTop);
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(VP_X, HORIZON_Y);
+  ctx.moveTo(top.left,  yTop);
+  ctx.lineTo(top.right, yTop);
   ctx.lineTo(ROAD_RIGHT_BTM, CANVAS_H);
   ctx.lineTo(ROAD_LEFT_BTM,  CANVAS_H);
   ctx.closePath();
@@ -2617,10 +2752,11 @@ function frame(timestamp) {
   // so nothing lingers in the air.
   Game.gatePopups = Game.gatePopups.filter(p => p.t < p.dur);
 
-  drawRoad(ctx);
+  drawBackdrop(ctx);
   drawSky(ctx);
   drawFarSkyline(ctx);
   drawBuildings(ctx);
+  drawRoad(ctx);
   drawHorizonGlow(ctx);
   drawCenterDashes(ctx);
   drawGates(ctx);
