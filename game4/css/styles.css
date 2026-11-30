@@ -12,27 +12,19 @@ html, body {
   height: 100vh;
 }
 
+/* Landscape: the whole window — the 800x600 logical field stays centered and
+   the extra width becomes logical x < 0 and x > 800 (VIEW in constants.js),
+   filled with the background. Portrait: a 4:3 box (height 75vw), letterboxed
+   above and below by #game-wrap's flex centering. No size cap. Fullscreen
+   needs no rule of its own: the HUD toggle fullscreens <html>, so the
+   viewport simply becomes the screen. */
 #game-canvas {
-  aspect-ratio: 4 / 3;
-  width: min(100vw, 133.33vh);
-  max-width: 1200px;
-  max-height: 900px;
+  width: 100vw;
+  height: min(100vh, 75vw);
+  flex: none;
+  display: block;
   background: #020203;
-  border-radius: 10px;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
   cursor: pointer;
   user-select: none;
   touch-action: none;
-}
-
-/* Fullscreen (the HUD toggle fullscreens <html>, see Game.toggleFullscreen).
-   Same centered 4:3 box, just uncapped so it fills the screen — the viewport
-   units above already do the fitting, and #game-wrap's flex centering
-   letterboxes it on non-4:3 displays. Drop the framing that only makes sense
-   for a windowed canvas. */
-html:fullscreen #game-canvas {
-  max-width: none;
-  max-height: none;
-  border-radius: 0;
-  box-shadow: none;
 }

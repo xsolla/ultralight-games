@@ -58,7 +58,7 @@ const Game = {
     Sound.init();
     this.tileset = Tilesets.blobs;
     this.layout = Board.computeLayout(CANVAS_W, CANVAS_H);
-    this.mpLayout = Board.computeMultiplayerLayout(CANVAS_W, CANVAS_H);
+    this.mpLayout = Board.computeMultiplayerLayout(VIEW.x0, VIEW.x1, CANVAS_H);
     this.screen = 'menu';
 
     this.resizeCanvas();
@@ -92,16 +92,29 @@ const Game = {
   },
 
   // Device-pixel rendering: backing store sized to displayed size * DPR
-  // (capped 2x), logical 800x600 space scaled onto it via setTransform.
+  // (capped 2x). The logical space is CANVAS_H tall with the CANVAS_W field
+  // centered; any extra width is split evenly either side (VIEW), and the
+  // transform puts logical x = 0 on the field's left edge. Everything anchored
+  // to VIEW (HUD, menu How-To, Multiplayer wells) is re-laid out here.
   resizeCanvas() {
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const scale = rect.width / CANVAS_W;
+    const scale = rect.height / CANVAS_H;
+    const viewW = Math.max(CANVAS_W, rect.width / scale);
+    const ox = (viewW - CANVAS_W) / 2;
+    VIEW.x0 = -ox;
+    VIEW.x1 = CANVAS_W + ox;
+
     this.canvas.width = Math.round(rect.width * dpr);
     this.canvas.height = Math.round(rect.height * dpr);
     this.pixelRatio = scale * dpr;
-    this.ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+    this.ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, ox * this.pixelRatio, 0);
+
+    this._hudLayout = null;
+    this._menuHudLayout = null;
+    Menu._layout = null;
+    this.mpLayout = Board.computeMultiplayerLayout(VIEW.x0, VIEW.x1, CANVAS_H);
   },
 
   hitTest(x, y, r) {
@@ -480,12 +493,13 @@ const Game = {
     }
   },
 
-  // A mouse event's or Touch's position in the fixed 800x600 logical space —
-  // the only space any hit-testing or gesture math happens in.
+  // A mouse event's or Touch's position in the logical space (through VIEW, so
+  // the side areas of a wide screen map to x < 0 / x > CANVAS_W) — the only
+  // space any hit-testing or gesture math happens in.
   eventToCanvas(e) {
     const rect = this.canvas.getBoundingClientRect();
     return {
-      x: ((e.clientX - rect.left) / rect.width) * CANVAS_W,
+      x: VIEW.x0 + ((e.clientX - rect.left) / rect.width) * (VIEW.x1 - VIEW.x0),
       y: ((e.clientY - rect.top) / rect.height) * CANVAS_H,
     };
   },
@@ -548,7 +562,7 @@ const Game = {
     if (this._hudLayout) return this._hudLayout;
     const btnSize = 30, gap = 6, margin = 28;
     const y = 16;
-    const exitX = CANVAS_W - margin - btnSize;
+    const exitX = VIEW.x1 - margin - btnSize; // right edge of the visible area
     const audioX = exitX - gap - btnSize;
     const fullX = audioX - gap - btnSize;
     this._hudLayout = {
@@ -606,10 +620,10 @@ const Game = {
   },
 
   // The <html> element goes fullscreen, not the canvas: styles.css sizes the
-  // canvas as a centered 4:3 box against the viewport, so making the viewport
-  // the screen keeps that box (and therefore resizeCanvas/eventToCanvas) exactly
-  // as it is. Fullscreening the canvas itself would let the UA stretch it to
-  // 100%x100% and break the logical-coordinate mapping.
+  // canvas against the viewport, so making the viewport the screen keeps those
+  // rules (and therefore resizeCanvas/eventToCanvas) exactly as they are.
+  // Fullscreening the canvas itself would let the UA stretch it to 100%x100%
+  // and break the portrait 4:3 box.
   toggleFullscreen() {
     if (this.isFullscreen()) {
       const exit = document.exitFullscreen || document.webkitExitFullscreen;
@@ -988,7 +1002,8 @@ const Game = {
 
   renderSingle(ctx) {
     Renderer.drawBackground(ctx);
-    Ambiance.draw(ctx, this.time);
+    Ambiance.draw(ctx, this.time, PLAY_MOTE_INTENSITY);
+    Ambiance.drawPlayTiles(ctx, this.time, this.tileset, this.sp.activeColors);
     this.renderWellContents(ctx, this.sp, this.layout, this.tileset);
     Renderer.drawStatsPanel(ctx, this.layout.statsPanel, {
       score: this.sp.score, varietyCount: this.sp.varietyCount, fallIntervalMs: this.spFallIntervalMs,
@@ -1016,12 +1031,13 @@ const Game = {
     const r = this.getHudLayout().exitBtn.rect;
     const cy = r.y + r.h / 2;
     if (centered) Renderer.drawGameTitle(ctx, CANVAS_W / 2, cy, 'center');
-    else Renderer.drawGameTitle(ctx, CANVAS_W - (r.x + r.w), cy);
+    else Renderer.drawGameTitle(ctx, VIEW.x0 + (VIEW.x1 - (r.x + r.w)), cy); // mirrors the HUD inset
   },
 
   renderMultiplayer(ctx) {
     Renderer.drawBackground(ctx);
-    Ambiance.draw(ctx, this.time);
+    Ambiance.draw(ctx, this.time, PLAY_MOTE_INTENSITY);
+    Ambiance.drawPlayTiles(ctx, this.time, this.mp.tileset, this.mp.p1.activeColors);
 
     [[this.mp.p1, this.mpLayout.p1], [this.mp.p2, this.mpLayout.p2]].forEach(([well, layout]) => {
       Renderer.drawWellLabel(ctx, layout);

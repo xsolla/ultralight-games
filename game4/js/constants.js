@@ -3,6 +3,13 @@
 const CANVAS_W = 800;
 const CANVAS_H = 600;
 
+// Visible logical x-range, set by Game.resizeCanvas(). The canvas is always
+// CANVAS_H tall in logical units with the CANVAS_W-wide field centered; on a
+// landscape screen it is wider, e.g. -134..934 on 16:9 (0..CANVAS_W on 4:3 or
+// portrait). Backgrounds fill all of it, the HUD/title/How-To anchor to its
+// edges, and Multiplayer spreads the two wells across it.
+const VIEW = { x0: 0, x1: CANVAS_W };
+
 // Layout margins around the well; side panel widths are derived at runtime
 // so the well stays centered (see Board.computeLayout).
 const LAYOUT = {

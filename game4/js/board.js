@@ -29,11 +29,14 @@ const Board = {
     return { canvasW, canvasH, cellSize, wellX, wellY, wellW, wellH, statsPanel, nextPanel };
   },
 
-  // Multiplayer splits the canvas into two zones (no stats panel — just a
-  // next-piece preview per claude.md's Multiplayer scope): P1's well sits
-  // toward the left edge with its preview inward toward center, mirrored
-  // for P2, so both previews flank the center divide symmetrically.
-  computeMultiplayerLayout(canvasW, canvasH) {
+  // Multiplayer splits the visible width into two zones at the canvas center
+  // (no stats panel — just a next-piece preview per claude.md's Multiplayer
+  // scope): P1's well sits toward the left edge with its preview inward
+  // toward center, mirrored for P2, so both previews flank the center divide
+  // symmetrically. `x0`..`x1` is the visible logical range (VIEW): on a wider
+  // screen each zone is wider, so the two players' fields sit farther apart,
+  // each centered in its own half of the screen.
+  computeMultiplayerLayout(x0, x1, canvasH) {
     const availH = canvasH - LAYOUT.TOP_MARGIN - LAYOUT.BOTTOM_MARGIN;
     const cellSize = Math.floor(availH / WELL.ROWS);
     const wellH = cellSize * WELL.ROWS;
@@ -41,12 +44,13 @@ const Board = {
     const wellY = LAYOUT.TOP_MARGIN;
     const gap = LAYOUT.PANEL_GAP;
     const panelW = 130;
-    const zoneW = canvasW / 2;
+    const mid = CANVAS_W / 2;
+    const zoneW = Math.min(mid - x0, x1 - mid);
     const pad = (zoneW - (wellW + gap + panelW)) / 2;
 
-    const p1WellX = pad;
+    const p1WellX = Math.round(mid - zoneW + pad);
     const p1PanelX = p1WellX + wellW + gap;
-    const p2PanelX = zoneW + pad;
+    const p2PanelX = Math.round(mid + pad);
     const p2WellX = p2PanelX + panelW + gap;
 
     const make = (wellX, panelX, label, groupLeft, groupRight) => ({

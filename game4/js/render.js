@@ -113,25 +113,43 @@ const Renderer = {
     return canvas;
   },
 
-  // Much darker than before, on purpose: a near-black stage makes the
-  // saturated tokens/tilesets read as the brightest thing on screen instead
-  // of competing with a mid-gray backdrop.
+  // Fill the whole visible logical area (VIEW x-range, full height) with the
+  // current fillStyle — backgrounds and modal dims cover a wide screen's sides.
+  fillView(ctx) {
+    ctx.fillRect(VIEW.x0, 0, VIEW.x1 - VIEW.x0, CANVAS_H);
+  },
+
+  // Gameplay stage: a deep indigo, a step darker than the title screen's so
+  // the saturated tokens in the (near-black) wells stay the brightest thing on
+  // screen, but light enough that the drifting bokeh lights and blurred tiles
+  // behind the wells (see Ambiance) read clearly, not as a black void.
   drawBackground(ctx) {
     const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
-    grad.addColorStop(0, '#08090d');
-    grad.addColorStop(1, '#020203');
+    grad.addColorStop(0, '#1b2036');
+    grad.addColorStop(0.55, '#121527');
+    grad.addColorStop(1, '#0a0c17');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    this.fillView(ctx);
+
+    // faint cool glow behind the play area
+    const glow = ctx.createRadialGradient(
+      CANVAS_W / 2, CANVAS_H * 0.45, 0,
+      CANVAS_W / 2, CANVAS_H * 0.45, CANVAS_W * 0.6
+    );
+    glow.addColorStop(0, 'rgba(90, 120, 220, 0.12)');
+    glow.addColorStop(1, 'rgba(90, 120, 220, 0)');
+    ctx.fillStyle = glow;
+    this.fillView(ctx);
 
     // soft vignette for depth, darkest at the corners
     const vignette = ctx.createRadialGradient(
-      CANVAS_W / 2, CANVAS_H * 0.42, CANVAS_H * 0.15,
-      CANVAS_W / 2, CANVAS_H * 0.5, CANVAS_W * 0.72
+      CANVAS_W / 2, CANVAS_H * 0.42, CANVAS_H * 0.2,
+      CANVAS_W / 2, CANVAS_H * 0.5, CANVAS_W * 0.8
     );
     vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vignette.addColorStop(1, 'rgba(0, 0, 0, 0.6)');
+    vignette.addColorStop(1, 'rgba(0, 0, 0, 0.4)');
     ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    this.fillView(ctx);
   },
 
   // Title screen only: a clearly lifted deep-indigo stage (the gameplay
@@ -143,7 +161,7 @@ const Renderer = {
     grad.addColorStop(0.55, '#171b2f');
     grad.addColorStop(1, '#0d0f1c');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    this.fillView(ctx);
 
     const glow = ctx.createRadialGradient(
       CANVAS_W / 2, CANVAS_H * 0.4, 0,
@@ -152,7 +170,7 @@ const Renderer = {
     glow.addColorStop(0, 'rgba(90, 120, 220, 0.18)');
     glow.addColorStop(1, 'rgba(90, 120, 220, 0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    this.fillView(ctx);
 
     const vignette = ctx.createRadialGradient(
       CANVAS_W / 2, CANVAS_H * 0.45, CANVAS_H * 0.3,
@@ -161,7 +179,7 @@ const Renderer = {
     vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
     vignette.addColorStop(1, 'rgba(0, 0, 0, 0.35)');
     ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    this.fillView(ctx);
   },
 
   // Game name on the gameplay screens, vertically centered on the HUD
@@ -573,7 +591,7 @@ const Renderer = {
   drawWinDialog(ctx, layout, winnerLabel) {
     ctx.save();
     ctx.fillStyle = 'rgba(5, 6, 10, 0.7)';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    this.fillView(ctx);
 
     this.roundRect(ctx, layout.panelX, layout.panelY, layout.panelW, layout.panelH, 16);
     const grad = ctx.createLinearGradient(0, layout.panelY, 0, layout.panelY + layout.panelH);
@@ -630,7 +648,7 @@ const Renderer = {
   drawGameOverDialog(ctx, layout, info) {
     ctx.save();
     ctx.fillStyle = 'rgba(5, 6, 10, 0.72)';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    this.fillView(ctx);
 
     this.roundRect(ctx, layout.panelX, layout.panelY, layout.panelW, layout.panelH, 16);
     const grad = ctx.createLinearGradient(0, layout.panelY, 0, layout.panelY + layout.panelH);

@@ -18,7 +18,7 @@ simply holds two independent well/piece/score sub-states rather than becoming
 two globals.
 
 - `index.html` — canvas element + ordered `<script>` includes
-- `css/styles.css` — canvas sizing (4:3 box, capped 1200×900)
+- `css/styles.css` — canvas sizing (whole window on landscape screens, 4:3 box on portrait ones; no cap)
 - `js/constants.js` — cross-cutting tunables: `CANVAS_W/H`, `LAYOUT`, `COLORS`,
   `WELL` (cols/rows), `TOKEN_VARIETY` options, `PIECE` (shape, spawn column),
   `FALL_SPEED` (base interval + ramp curve), `SCORE` (tier size), `GARBAGE`
@@ -65,8 +65,17 @@ two humans, each fully controlling their own well.
   displayed size × `devicePixelRatio` (capped at 2×) by `Game.resizeCanvas()`,
   and `ctx.setTransform` scales the logical 800×600 space onto it. Runs on
   load and on window resize.
-- CSS: the canvas element is a 4:3 box (`aspect-ratio: 4/3`) that fits the
-  viewport and never exceeds 1200×900.
+- CSS: on a **landscape** screen the canvas fills the whole window; on a
+  **portrait** one it is a 4:3 box (`height: min(100vh, 75vw)`). No size cap.
+- **Wide screens:** the logical space stays 600 tall with the 800-wide field
+  centered; extra width becomes logical x < 0 and x > 800. The global `VIEW =
+  { x0, x1 }` (constants.js) is the visible range, set by
+  `Game.resizeCanvas()`, whose transform puts logical x = 0 on the field's left
+  edge; `eventToCanvas()` maps pointers through it. Backgrounds, ambiance and
+  modal dims fill all of `VIEW` (`Renderer.fillView`); the HUD buttons, the
+  gameplay title, the menu logo and the How To button anchor to its edges.
+  `resizeCanvas()` drops the cached HUD/menu layouts and recomputes the
+  Multiplayer layout on every resize.
 - **Static well layer is cached offscreen** (tray, carved cell wells,
   background/vignette/grain) at the current device scale and blitted each
   frame — only tokens, the falling piece, and effects are drawn fresh.
@@ -79,8 +88,10 @@ two humans, each fully controlling their own well.
   centered within the 800×600 space below the header — never hardcoded
 - **Single Player:** one well, centered, with a stats panel (score/variety/
   speed) to the left and a next-piece preview to the right
-- **Multiplayer:** two wells side by side within the same 800×600 canvas,
-  layout splits width, not two separate canvases. No stats panel here —
+- **Multiplayer:** two wells side by side on the same canvas; the layout
+  splits the visible width (`VIEW`) at the center, not two separate canvases.
+  Each player's well + preview group is centered in its own half, so on a
+  wider screen the two fields sit farther apart (4:3: identical to before). No stats panel here —
   each well just gets a small "PLAYER 1"/"PLAYER 2" caption and its own
   next-piece preview (placed toward the center divide, mirrored, so both
   previews flank the middle of the screen)
@@ -283,10 +294,11 @@ live; `render.js` asks it for "how do I draw color X" and nothing else.
     animation differs
 
 ## Visual Style (shared chrome)
-- **Background:** deliberately very dark (near-black gradient + a soft
-  vignette darkest at the corners) on every screen, menu included — so the
-  saturated tilesets/tokens read as the brightest thing on screen rather
-  than competing with a mid-gray backdrop
+- **Background:** dark, but not black — gameplay uses a deep indigo gradient
+  with a faint cool center glow and a soft vignette (`Renderer.drawBackground`),
+  a step darker than the title screen's, so the saturated tokens in the
+  near-black wells still read as the brightest thing on screen while the
+  backdrop ambiance stays clearly visible
 - **Well tray:** the grid sits on a rounded, lit-gradient tray (also darker
   than the background gradient itself, plus a soft cool rim glow) with rim
   bevel and drop shadow, matching the aesthetic language of Hexxagon's board tray
@@ -295,9 +307,13 @@ live; `render.js` asks it for "how do I draw color X" and nothing else.
 - **Background ambiance** (`js/ambiance.js`, implemented): soft drifting
   bokeh motes in the 6 token hues, behind the well(s) and the menu — a fixed
   layout of motes that just drift/pulse from their own seed over time, no
-  per-frame simulation state. **Title screen only:** a lifted deep-indigo
-  backdrop (`Renderer.drawMenuBackground`, gameplay screens keep the
-  near-black one) so it stays visible in a lit room, stronger motes, and
+  per-frame simulation state. **Gameplay:** motes at `PLAY_MOTE_INTENSITY`
+  plus `Ambiance.drawPlayTiles` — blurred live tokens of the *match's own
+  tileset* in its active colors (60–112px, alpha 0.16–0.3), rising slowly
+  across the whole visible width and turning continuously, drawn behind the
+  wells. **Title screen only:** a lifted deep-indigo
+  backdrop (`Renderer.drawMenuBackground`, brighter than gameplay's) so it
+  stays visible in a lit room, stronger motes, and
   `Ambiance.drawFloatingTiles` — large (72–128px, bigger than in-game
   cells) softly blurred live tokens from all 4 tilesets slowly rising,
   swaying and tilting behind the menu (rendered low-res offscreen + a

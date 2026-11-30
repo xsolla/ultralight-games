@@ -25,8 +25,9 @@ const Menu = {
 
   _layout: null,
 
-  // All coordinates are static for the fixed 800x600 logical canvas, so the
-  // layout is computed once and cached.
+  // Coordinates are in the 800x600 logical field, centered; only the How To
+  // button anchors to the visible area's bottom-right corner (VIEW), so the
+  // cache is dropped by Game.resizeCanvas() whenever the view changes.
   getLayout() {
     if (this._layout) return this._layout;
 
@@ -76,7 +77,7 @@ const Menu = {
     const howToButton = {
       id: 'howto', kind: 'howto', value: null, label: 'HOW TO PLAY', disabled: false,
       rect: {
-        x: CANVAS_W - howToMargin - howToBtnW,
+        x: VIEW.x1 - howToMargin - howToBtnW,
         y: CANVAS_H - howToMargin - howToBtnH,
         w: howToBtnW, h: howToBtnH,
       },
@@ -171,9 +172,9 @@ const Menu = {
     Ambiance.draw(ctx, timeMs, 2.2);
     Ambiance.drawFloatingTiles(ctx, timeMs);
 
-    // Xsolla wordmark, top-left. Mirrors the HUD button column on the right,
-    // which sits at the same 28px inset and the same y.
-    Renderer.drawXsollaLogo(ctx, 28, 16, 112);
+    // Xsolla wordmark, top-left of the visible area. Mirrors the HUD buttons
+    // on the right, which sit at the same 28px inset and the same y.
+    Renderer.drawXsollaLogo(ctx, VIEW.x0 + 28, 16, 112);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f5f7fb';
@@ -207,7 +208,7 @@ const Menu = {
 
     ctx.save();
     ctx.fillStyle = 'rgba(5, 6, 10, 0.65)';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    Renderer.fillView(ctx);
 
     Renderer.roundRect(ctx, hl.panelX, hl.panelY, hl.panelW, hl.panelH, 16);
     const grad = ctx.createLinearGradient(0, hl.panelY, 0, hl.panelY + hl.panelH);
