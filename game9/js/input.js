@@ -8,6 +8,8 @@
 //             Enter starts a run from the title screen or the results.
 //   Touch     dragging moves the target relative to where the finger went down (so the finger does not
 //             have to cover the glider); a second finger, or the BOOST button, boosts.
+//   Tilt      (an option, tilt.js) turning and tipping the device moves the target; dragging is off and
+//             a finger anywhere on the screen boosts.
 //
 //   Input.init()
 //   Input.center()      forget keyboard / touch offsets at the start of a run
@@ -28,7 +30,7 @@ const Input = {
 
     wrap.addEventListener('pointermove', e => {
       if (e.pointerType === 'touch') {
-        if (e.pointerId !== Input.steerId) return;
+        if (e.pointerId !== Input.steerId || Tilt.active()) return;
         const r = wrap.getBoundingClientRect(), G = CONFIG.FLIGHT.TOUCH_GAIN;
         Input.nx = Util.clamp(Input.nx + (e.clientX - Input.lastX) / (r.width / 2) * G, -1, 1);
         Input.ny = Util.clamp(Input.ny - (e.clientY - Input.lastY) / (r.height / 2) * G, -1, 1);
@@ -85,15 +87,24 @@ const Input = {
     Input.ny = Util.clamp(1 - (e.clientY - r.top) / r.height * 2, -1, 1);
   },
 
-  center() { if (Input.touch) { Input.nx = 0; Input.ny = 0; } },
+  center() {
+    if (Input.touch) { Input.nx = 0; Input.ny = 0; }
+    Tilt.recenter();
+  },
 
   update(dt) {
-    const rate = CONFIG.FLIGHT.KEY_RATE * dt;
-    for (const code in Input.STEER) {
-      if (!Input.keys[code]) continue;
-      Input.nx = Util.clamp(Input.nx + Input.STEER[code][0] * rate, -1, 1);
-      Input.ny = Util.clamp(Input.ny + Input.STEER[code][1] * rate, -1, 1);
+    const tilt = Tilt.active();
+    if (Tilt.live) Tilt.update(dt);
+    if (tilt) { Input.nx = Tilt.nx; Input.ny = Tilt.ny; }
+    else {
+      const rate = CONFIG.FLIGHT.KEY_RATE * dt;
+      for (const code in Input.STEER) {
+        if (!Input.keys[code]) continue;
+        Input.nx = Util.clamp(Input.nx + Input.STEER[code][0] * rate, -1, 1);
+        Input.ny = Util.clamp(Input.ny + Input.STEER[code][1] * rate, -1, 1);
+      }
     }
-    Input.boost = Input.mouseBoost || Input.btnBoost || Input.touches.size > 1 || !!Input.keys.Space || !!Input.keys.ShiftLeft || !!Input.keys.ShiftRight;
+    // with tilt steering no finger is needed to steer, so any finger on the screen boosts
+    Input.boost = Input.mouseBoost || Input.btnBoost || Input.touches.size > (tilt ? 0 : 1) || !!Input.keys.Space || !!Input.keys.ShiftLeft || !!Input.keys.ShiftRight;
   },
 };

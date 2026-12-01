@@ -1,6 +1,6 @@
 // ============================================================================
-// title.js — the title screen: the name, a segmented difficulty control, Play, and the best result on the
-// chosen difficulty. It is a DOM layer over the live scene: the canyon keeps flying behind it on autopilot
+// title.js — the title screen: the name, a segmented difficulty control, Play, the best result on the
+// chosen difficulty, and the tilt-steering switch on devices that offer it (tilt.js). It is a DOM layer over the live scene: the canyon keeps flying behind it on autopilot
 // (Game mode 'title').
 //
 // The difficulty is one control with three cells rather than three buttons, because the cells are
@@ -15,6 +15,8 @@ const Title = {
   TEXT: {
     helpMouse: 'Move the pointer to steer  ·  When the boost gauge is full, hold the mouse button or Space  ·  P to pause',
     helpTouch: 'Drag to steer  ·  When the boost gauge is full, hold BOOST',
+    helpTilt: 'Tilt to steer, like a steering wheel  ·  When the boost gauge is full, touch and hold anywhere',
+    tiltDenied: 'Motion access was not allowed, so tilt steering is off',
     noBest: 'No runs yet on this difficulty',
   },
 
@@ -30,6 +32,7 @@ const Title = {
       Title.cells[level] = b;
     }
     document.getElementById('title-play').addEventListener('click', () => Game.start(Title.level));
+    document.getElementById('title-tilt').addEventListener('click', () => Tilt.toggle());
     Title.select(Results.data.last || D.DEFAULT, true);
   },
 
@@ -46,7 +49,12 @@ const Title = {
     el.innerHTML = best
       ? `<span>Best</span><b>${Util.fmt(best.score)}</b><span>${Util.fmt(best.dist)} m</span>`
       : `<span>${Title.TEXT.noBest}</span>`;
-    document.getElementById('title-help').textContent = Input.touch ? Title.TEXT.helpTouch : Title.TEXT.helpMouse;
+    const tilt = document.getElementById('title-tilt'), T = Title.TEXT;
+    tilt.hidden = !Tilt.supported;
+    tilt.classList.toggle('on', Tilt.on);
+    tilt.setAttribute('aria-checked', String(Tilt.on));
+    document.getElementById('title-help').textContent =
+      Tilt.denied ? T.tiltDenied : Tilt.chosen() ? T.helpTilt : Input.touch ? T.helpTouch : T.helpMouse;
   },
 
   show() { Title.refresh(); Title.el.classList.add('show'); },

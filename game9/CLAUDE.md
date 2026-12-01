@@ -19,6 +19,18 @@ Every graphic is generated in code: there are no image assets.
 | Mouse | the glider flies to where the pointer is | hold the left button (gauge full) | |
 | Keyboard | arrows or WASD move the target | Space or Shift | P or Esc pauses, Enter starts a run |
 | Touch | drag (relative to where the finger went down) | second finger, or the BOOST button | |
+| Tilt (option) | turn the device like a steering wheel; tip the top away to dive, toward you to climb | any finger anywhere, or the BOOST button | |
+
+**Tilt steering** (`tilt.js`, `CONFIG.TILT`) is a switch on the title screen, remembered in
+`localStorage`. It appears on any touch device whose browser has to ask for motion access (iOS, and
+recent Chromium, which includes handheld PCs with a gyroscope such as the GPD Win; turning the switch on
+asks), and wherever real orientation readings arrive by themselves (Android). A touch screen without a
+sensor shows the switch too; turning it on then finds no readings and steering stays on touch. Sideways is measured from level; up and down from the angle the device is held at when a run
+starts or is resumed from pause. The readings are turned into a gravity vector in the screen's frame, so
+either landscape works. They reach only secure pages (https or localhost), and a cross-origin iframe needs
+`allow="accelerometer; gyroscope"`. While tilt steers, dragging does nothing. The geometry was checked
+with simulated readings only; the feel on real phones still needs tuning (`RANGE_X`, `RANGE_Y`,
+`INVERT_Y`).
 
 A reticle marks the target point. The camera follows only part of the glider's motion, tuned so that the
 glider ends up under the pointer at any window shape (`camera.js`).
@@ -83,9 +95,10 @@ is what guarantees that each ring sits at a turn; that is why `ringGap` must be 
 `weave` is above zero. The line is only guaranteed flyable at cruising speed: on Hard, late in a run,
 the slalom is too quick to hold on boost, so boosting there is a real gamble.
 
-**Difficulty** (`CONFIG.DIFFICULTY`): Easy (4 hull points, wide canyon, gentle pace, a drifting ring
-line), Normal (3 hull points, a weaving ring line), Hard (2 hull points, narrow canyon, smaller rings,
-fast, a tight slalom). The choice is a segmented control on the title screen and is remembered.
+**Difficulty** (`CONFIG.DIFFICULTY`): every level has 3 hull points; they differ in everything else.
+Easy (wide canyon, gentle pace, a drifting ring line), Normal (a weaving ring line), Hard (narrow canyon,
+smaller rings, fast, a tight slalom). The choice is a segmented control on the title screen and is
+remembered.
 
 **Themes** (`CONFIG.THEMES`, `theme.js`). Five looks, each with its own palette, sky, weather and music
 track. A run opens in a random one and then cycles in order.
@@ -165,7 +178,8 @@ everything that touches THREE runs from `Main.boot()`.
 | `title.js` | `Title` | the title screen |
 | `music.js` | `Music` | background music with cross-fades |
 | `sfx.js` | `Sfx` | sound effects |
-| `input.js` | `Input` | mouse, keyboard and touch reduced to `nx`, `ny`, `boost` |
+| `tilt.js` | `Tilt` | tilt steering: the title switch, motion permission, device angles to `nx`, `ny` |
+| `input.js` | `Input` | mouse, keyboard, touch and tilt reduced to `nx`, `ny`, `boost` |
 | `main.js` | `Main` | entry point, init order, main loop, `window.__dbg` |
 
 ## 4. How the picture is built
@@ -225,6 +239,9 @@ file was copied from another game in this repo and renamed for its role here.
 
 **Music** (`music.js`, `CONFIG.MUSIC`), from `../game8/assets/bgm`: the title track on the title screen,
 the track of the current stage's theme in a run and on its results, cross-faded on every change.
+A theme track that fades out is paused, not rewound: when its world comes round again it carries on from
+there, so a long run gets to hear whole tracks. A new run puts every theme track back to the start
+(`Music.newRun`); the title track starts from the top each time.
 
 | File | Was (`game8`) |
 |---|---|
@@ -279,7 +296,7 @@ Deviations, both for a reason:
 - **Balance.** Only `constants.js`: speeds and hull (`DIFFICULTY`), how much steering the rings ask for
   (`DIFFICULTY.sway` / `weave` / `ringGap` / `lenY` / `climb`), the canyon's shape (`CANYON`), the
   flight feel (`FLIGHT`), scoring (`SCORE`), the boost (`BOOST`), how dense the obstacles are
-  (`SPIRES`, `ARCHES`, `DIFFICULTY.spireGap` / `archGap`), camera (`CAMERA`).
+  (`SPIRES`, `ARCHES`, `DIFFICULTY.spireGap` / `archGap`), camera (`CAMERA`), tilt steering (`TILT`).
 - **A new theme.** Add a block to `CONFIG.THEMES` with every field of an existing one, its id to
   `THEMES.ORDER`, a track to `MUSIC.THEMES`. Nothing else: `theme.js` blends whatever is listed in
   `Theme.COLORS` and `Theme.NUMBERS`.
@@ -300,6 +317,11 @@ so the page needs the internet.
 `python -m http.server` sends no `Cache-Control`, and the browser may keep old scripts. Hard-reload
 (Ctrl+F5), use the `-ps` server, or refresh the cache from the console:
 `fetch('js/game.js', { cache: 'reload' })`.
+
+The `-ps` server serves one request at a time and writes each file in a single call. A browser that
+stops reading a music file halfway (normal for preloaded media) blocks it for good, and then nothing
+loads: restart it. It also has no range requests, so the music cannot be seeked to an arbitrary point
+there (rewinding to 0 works).
 
 `window.__dbg` (switch off with `CONFIG.DEBUG.EXPOSE`):
 

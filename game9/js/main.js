@@ -33,6 +33,7 @@ const Main = {
     Rig.init();
     Input.init();
     Title.init();
+    Tilt.init();                                     // after Title: a first reading shows the switch
     Music.init();                                    // audible after the player's first gesture
     Sfx.init();
     Game.init();                                     // the canyon behind the title screen
@@ -77,7 +78,7 @@ const Main = {
   // so step(n) runs frames by hand.
   debugApi() {
     return {
-      CONFIG, Game, Track, Bend, Terrain, Theme, Level, Obstacles, Pickups, Glider, Rig, Fx, Weather, Hud, Title, Results, Chrome, Music, Sfx, Input, Stage, GLSL,
+      CONFIG, Game, Track, Bend, Terrain, Theme, Level, Obstacles, Pickups, Glider, Rig, Fx, Weather, Hud, Title, Results, Chrome, Music, Sfx, Input, Tilt, Stage, GLSL,
       get S() { return Game.state; },
       freeze: v => { Main.frozen = v; },
       theme: (id, instant = true) => Theme.set(id, instant),

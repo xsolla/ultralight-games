@@ -97,6 +97,10 @@
         <p class="title-level-note" id="title-level-note"></p>
         <button id="title-play" class="btn btn-play" type="button">Play</button>
         <div class="title-best" id="title-best"></div>
+        <!-- Tilt steering (tilt.js): shown only on a device that can provide it -->
+        <button id="title-tilt" class="title-tilt" type="button" role="switch" aria-checked="false" hidden>
+          <span>Tilt to steer</span><i class="tilt-track"><i class="tilt-knob"></i></i>
+        </button>
       </div>
       <p class="title-help" id="title-help"></p>
     </div>
@@ -111,7 +115,7 @@
        in document order, so THREE exists by the time main.js boots.
        constants -> util, tween -> shaders and stage -> world (bend, track, sky, terrain, theme)
        -> things in the world (obstacles, pickups, glider, fx, weather) -> camera -> rules (level, game)
-       -> interface (hud, results, chrome, title), music, sfx, input -> main. -->
+       -> interface (hud, results, chrome, title), music, sfx, tilt, input -> main. -->
   <script type="module">
     import * as THREE from 'three';
     window.THREE = THREE;
@@ -140,6 +144,7 @@
   <script defer src="js/title.js"></script>
   <script defer src="js/music.js"></script>
   <script defer src="js/sfx.js"></script>
+  <script defer src="js/tilt.js"></script>
   <script defer src="js/input.js"></script>
   <script defer src="js/main.js"></script>
 </body>

@@ -97,6 +97,17 @@ const CONFIG = {
     SKIM_Y: 4.6,                              // below this over water the glider throws spray
   },
 
+  // Tilt steering (tilt.js), switched on from the title screen: the phone is turned like a steering wheel
+  // to go sideways and tipped away or toward the player to dive or climb. Angles in degrees.
+  TILT: {
+    KEY: 'auroracanyon_tilt',                 // localStorage: the switch
+    RANGE_X: 26,                              // wheel turn for full sideways deflection (from level)
+    RANGE_Y: 20,                              // tip for full climb or dive (from the angle held at the start of a run)
+    DEAD: 1.5,                                // ignored around neutral, so a steady hand flies straight
+    SMOOTH: 14,                               // 1/s: smoothing of the sensor
+    INVERT_Y: false,                          // false: tipping the top away dives, like pushing a stick
+  },
+
   DIFFICULTY: {
     ORDER: ['easy', 'normal', 'hard'], DEFAULT: 'normal',
     // v0..v1 cruise speed, ramp: metres to close 63% of the gap. ring: radius. clear: obstacle clearance from

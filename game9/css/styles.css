@@ -221,6 +221,18 @@ body { display: flex; align-items: center; justify-content: center; }
 .title-best { display: flex; align-items: baseline; gap: calc(10 * var(--u)); margin-top: calc(20 * var(--u)); font-size: max(10px, calc(13 * var(--u))); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #b9c9e2;
   text-shadow: 0 1px calc(6 * var(--u)) rgba(2, 6, 16, .9); }
 .title-best b { font-size: calc(21 * var(--u)); letter-spacing: .02em; color: #fff; font-variant-numeric: tabular-nums; }
+/* tilt steering switch (title.js): a label and an on/off track, shown only where tilt can work */
+.title-tilt { display: flex; align-items: center; gap: calc(12 * var(--u)); margin-top: calc(16 * var(--u)); padding: calc(7 * var(--u)) calc(9 * var(--u)) calc(7 * var(--u)) calc(18 * var(--u));
+  font: inherit; font-size: max(10px, calc(13 * var(--u))); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); cursor: pointer;
+  border-radius: 99px; background: rgba(6, 12, 26, .78); border: 1px solid rgba(160, 200, 255, .34); transition: color .15s; }
+.title-tilt[hidden] { display: none; }
+.title-tilt:hover, .title-tilt.on { color: #fff; }
+.tilt-track { position: relative; display: block; width: calc(44 * var(--u)); height: calc(24 * var(--u)); min-width: 30px; min-height: 16px; border-radius: 99px;
+  background: rgba(160, 200, 255, .2); transition: background .15s, box-shadow .15s; }
+.tilt-knob { position: absolute; top: 12%; left: 7%; width: 40%; height: 76%; border-radius: 50%; background: var(--dim); transition: left .15s, background .15s; }
+.title-tilt.on .tilt-track { background: var(--mint); box-shadow: 0 0 calc(16 * var(--u)) rgba(95, 245, 225, .5); }
+.title-tilt.on .tilt-knob { left: 53%; background: #06131f; }
+
 .title-help { position: absolute; left: 0; right: 0; bottom: calc(22 * var(--u)); margin: 0; text-align: center; white-space: pre-wrap; font-size: max(10px, calc(13 * var(--u))); letter-spacing: .05em; color: #c3d2ea; text-shadow: 0 1px calc(6 * var(--u)) rgba(2, 6, 16, .9); }
 
 /* ---- sound, exit, fullscreen (chrome.js, per ../buttons.md): column in the top right corner, above everything ---- */

@@ -59,6 +59,7 @@ const Game = {
     Game.newCanyon(false);
     S.themeIndex = Math.random() * T.ORDER.length | 0;          // a different canyon to open each run
     Theme.set(T.ORDER[S.themeIndex], true);
+    Music.newRun();
     Input.center();
     Hud.startRun(S);
     Hud.banner('Stage 1', Theme.name(Theme.current));
@@ -83,6 +84,7 @@ const Game = {
     const S = Game.state;
     if (S.mode !== 'play' || S.paused === on) return;
     S.paused = on;
+    if (!on) Tilt.recenter();                    // the phone may have been put down: the angle held now is neutral
     Hud.showPause(on);
   },
 

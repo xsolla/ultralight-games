@@ -1,7 +1,12 @@
 // ============================================================================
 // music.js — background music (CONFIG.MUSIC). The title screen has its own track; in a run each stage's
 // theme has one (Theme.current), all looping. When the screen or the stage changes, the old track fades
-// out and the new one fades in (FADE); the new one starts from the top if it had gone fully quiet.
+// out and the new one fades in (FADE).
+//
+// Where a track comes back in:
+//   - the title track starts from the top if it had gone fully quiet;
+//   - a theme track carries on from where it faded out, so a long run gets to hear whole tracks;
+//   - a new run (Music.newRun) puts every theme track back to the start.
 //
 // Plain <audio> only (new Audio), no fetch and no Web Audio, so music also works when the page is opened
 // as file://, like the sibling games.
@@ -13,12 +18,14 @@
 //   Music.init()       first-gesture and tab-visibility listeners
 //   Music.update(dt)   every frame, in real time (it keeps running while the game is paused)
 //   Music.sync()       start or stop according to the state (the sound button calls it)
+//   Music.newRun()     every theme track starts over (Game.start)
 // ============================================================================
 
 const Music = {
-  tracks: {},        // file name -> { name, audio, k }: k is the fade level 0..1
+  tracks: {},        // file name -> { name, audio, k, rewind }: k is the fade level 0..1
   current: null,
   unlocked: false,
+  restart: false,    // a new run has begun: rewind the theme tracks on the next update
 
   init() {
     const unlock = () => { Music.unlocked = true; Music.sync(); };
@@ -31,7 +38,7 @@ const Music = {
       const audio = new Audio();
       audio.loop = true; audio.preload = 'auto'; audio.volume = 0;
       audio.src = encodeURI(CONFIG.MUSIC.DIR + name);
-      Music.tracks[name] = { name, audio, k: 0 };
+      Music.tracks[name] = { name, audio, k: 0, rewind: false };
     }
     return Music.tracks[name];
   },
@@ -44,19 +51,38 @@ const Music = {
 
   audible: () => Music.unlocked && Chrome.sound === 'on' && !document.hidden,
 
+  newRun() { Music.restart = true; },
+
   update(dt) {
-    const name = Music.wanted();
+    const M = CONFIG.MUSIC, name = Music.wanted();
+
+    if (Music.restart) {
+      // A quiet theme track rewinds now. The one the run opens with starts over at once; one still fading
+      // out (the last run's) rewinds when it has gone quiet.
+      Music.restart = false;
+      for (const file of Object.values(M.THEMES)) {
+        const t = Music.tracks[file];
+        if (!t) continue;
+        if (t.k === 0 || file === name) { t.audio.currentTime = 0; t.rewind = false; }
+        else t.rewind = true;
+      }
+    }
+
     if (!Music.current || Music.current.name !== name) {
       const t = Music.track(name);
-      if (t.k === 0) t.audio.currentTime = 0;
+      if (t.rewind || (t.k === 0 && name === M.MENU)) { t.audio.currentTime = 0; t.rewind = false; }
       Music.current = t;
       Music.sync();
     }
-    const M = CONFIG.MUSIC, step = dt / M.FADE;
+
+    const step = dt / M.FADE;
     for (const t of Object.values(Music.tracks)) {
       t.k = Util.clamp(t.k + (t === Music.current ? step : -step), 0, 1);
       t.audio.volume = M.VOLUME * t.k;
-      if (t.k === 0 && t !== Music.current && !t.audio.paused) t.audio.pause();
+      if (t.k === 0 && t !== Music.current) {
+        if (!t.audio.paused) t.audio.pause();                  // pausing keeps the position: it resumes from here
+        if (t.rewind) { t.audio.currentTime = 0; t.rewind = false; }
+      }
     }
   },
 

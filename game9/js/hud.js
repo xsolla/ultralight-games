@@ -22,6 +22,7 @@ const Hud = {
   TEXT: {
     hintMouse: 'Move the pointer to steer  ·  When the BOOST gauge is full, hold the mouse button or Space',
     hintTouch: 'Drag to steer  ·  When the BOOST gauge is full, hold the BOOST button',
+    hintTilt: 'Tilt to steer  ·  When the BOOST gauge is full, touch and hold anywhere',
     pause: 'Move the pointer to steer. Fly through every ring: each one builds your streak, and a missed ring costs a hull point, just like touching the rock. Rings and motes fill the boost gauge. When it is full and pulsing, hold the mouse button or Space to burn it for double points. It has to fill up completely again before the next boost.',
   },
 
@@ -52,7 +53,7 @@ const Hud = {
     e.pops.textContent = '';
     e['hud-hull'].innerHTML = '<i></i>'.repeat(S.hullMax);
     e['hud-pips'].innerHTML = '<i></i>'.repeat(CONFIG.SCORE.STREAK_STEP);
-    e['hud-hint'].textContent = Input.touch ? Hud.TEXT.hintTouch : Hud.TEXT.hintMouse;
+    e['hud-hint'].textContent = Tilt.chosen() ? Hud.TEXT.hintTilt : Input.touch ? Hud.TEXT.hintTouch : Hud.TEXT.hintMouse;
     e['hud-hint'].classList.remove('gone');
     Hud.hintT = CONFIG.UI.HINT_TIME;
     Hud.shownScore = 0; Hud.last = {};
