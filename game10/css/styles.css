@@ -1,0 +1,248 @@
+/* Crystalline Choir: layout and interface.
+   The 3D scene fills #wrap; everything else is DOM laid over it.
+
+   Layout: #wrap is a 9:16 portrait box fitted into the window and centred (the same box as the portal's
+   other portrait games). In fullscreen on a portrait screen it is the whole screen; the camera then keeps
+   its horizontal angle and sees more above and below (stage.js).
+
+   Sizes are in --u units: one design pixel of a 720 x 1280 layout, set on #wrap by stage.js, so the
+   interface scales with the game. Small text is floored in real pixels so it stays readable in a
+   small iframe. */
+
+:root {
+  --ink: #eef3ff; --dim: #9fb0d4;
+  --ice: #7df3ff; --violet: #b99bff; --rose: #ff9fcf; --gold: #ffd98a;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #020308; color: var(--ink); overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { display: flex; align-items: center; justify-content: center; }
+
+#wrap { position: relative; overflow: hidden; background: #02030a; --u: 1px;
+  width: min(100vw, calc(100vh * 9 / 16)); height: min(100vh, calc(100vw * 16 / 9));
+  user-select: none; -webkit-user-select: none; touch-action: none; }
+
+/* Fullscreen on a portrait screen: the whole screen, not a 9:16 box. html.fill-preview is the testing hook
+   for the same layout without real fullscreen (?fill on the page URL, main.js). The webkit rule is separate
+   because a selector list with a pseudo-class the browser does not know is dropped whole. */
+@media (orientation: portrait) {
+  html:fullscreen #wrap, html.fill-preview #wrap { width: 100vw; height: 100vh; }
+  html:-webkit-full-screen #wrap { width: 100vw; height: 100vh; }
+}
+
+#view { position: absolute; inset: 0; }
+#view canvas { display: block; width: 100%; height: 100%; }
+.on-game #view { cursor: pointer; }
+
+/* ---- screen-space dressing ---- */
+#vignette { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(130% 100% at 50% 44%, transparent 50%, rgba(1, 2, 8, .6) 100%); }
+
+#flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+#flash.dark { background: rgba(1, 2, 8, .82); animation: flash .8s ease-out; }                /* a mistake: the light goes out */
+#flash.bright { background: radial-gradient(120% 90% at 50% 40%, rgba(255, 255, 255, .5), rgba(170, 200, 255, .12) 70%); animation: flash 1.2s ease-out; }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+
+/* the dark between two caves: the finale sets its opacity every frame (hud.js) */
+#curtain { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: #02030a; }
+/* while a cave is opening the strip and the hint step back */
+#scale, .hud-hint { transition: opacity .5s; }
+.in-finale #scale, .in-finale .hud-hint { opacity: 0; pointer-events: none; }
+.in-finale #scale-track { pointer-events: none; }
+
+/* a quick fade from black hides the cut to a new cave (hud.js) */
+#wrap.fade-in::after { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: #02030a; animation: fade-out .9s ease-out forwards; }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- HUD ---- */
+#hud { position: absolute; inset: 0; pointer-events: none; display: none; text-shadow: 0 calc(2 * var(--u)) calc(10 * var(--u)) rgba(1, 3, 10, .8); }
+.on-game #hud { display: block; }
+.hud-label { font-size: max(10px, calc(20 * var(--u))); font-weight: 800; letter-spacing: .26em; text-transform: uppercase; color: #b9c8e8; }
+.hud-cave { position: absolute; left: calc(30 * var(--u)); top: calc(28 * var(--u)); display: flex; align-items: baseline; gap: calc(14 * var(--u)); }
+#hud-cave { font-size: calc(58 * var(--u)); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+/* the notes: the run's lives, along the top between the cave number and the buttons. Lit while the life is
+   there (.on), an empty outline once it is lost; the one just lost flares red and drops (.lost) */
+#hud-notes { position: absolute; left: 50%; top: calc(34 * var(--u)); transform: translateX(-50%); display: flex; gap: calc(1 * var(--u)); text-shadow: none; }
+.note { width: calc(42 * var(--u)); height: calc(42 * var(--u)); min-width: 17px; min-height: 17px; color: rgba(165, 190, 230, .36); }
+.note svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.note svg ellipse { fill: none; stroke: currentColor; stroke-width: 1.7; }
+.note svg path { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.note.on { color: #ffe9a8; animation: note-shine 2.6s ease-in-out infinite; }
+.note.on svg ellipse { fill: currentColor; }
+.note.on:nth-child(3n + 2) { animation-delay: -.9s; }
+.note.on:nth-child(3n) { animation-delay: -1.8s; }
+@keyframes note-shine {
+  0%, 100% { filter: drop-shadow(0 0 calc(5 * var(--u)) rgba(255, 214, 107, .75)); }
+  50%      { filter: drop-shadow(0 0 calc(12 * var(--u)) rgba(255, 224, 140, 1)) brightness(1.2); }
+}
+.note.lost { animation: note-lost .8s ease-out; }
+/* the bonus bubble's note on its way to the notes (hud.js moves it), and its landing */
+.note-fly { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; will-change: transform;
+  filter: drop-shadow(0 0 calc(10 * var(--u)) rgba(255, 230, 150, 1)) drop-shadow(0 0 calc(22 * var(--u)) rgba(190, 160, 255, .7)); }
+.note.gained { animation: note-gained .9s ease-out; }
+@keyframes note-gained {
+  0%   { color: #ffffff; transform: scale(1.9); filter: drop-shadow(0 0 calc(18 * var(--u)) rgba(255, 240, 190, 1)) brightness(1.6); }
+  100% { transform: none; }
+}
+@keyframes note-lost {
+  0%   { color: #ff7a66; transform: scale(1.6); filter: drop-shadow(0 0 calc(14 * var(--u)) rgba(255, 90, 70, 1)); }
+  55%  { color: #ff7a66; transform: translateY(calc(10 * var(--u))) rotate(16deg) scale(.9); filter: drop-shadow(0 0 calc(6 * var(--u)) rgba(255, 90, 70, .6)); }
+  100% { transform: none; filter: none; }
+}
+
+.hud-hint { position: absolute; left: 50%; bottom: calc(232 * var(--u)); transform: translateX(-50%); width: max-content; max-width: 92%; text-align: center; line-height: 1.35;
+  font-size: max(11px, calc(23 * var(--u))); font-weight: 600; letter-spacing: .04em; color: #dbe6fb; }
+/* after the first caves the hint is put away; the ? button brings it back (hud.js) */
+.hud-hint.off { opacity: 0; }
+/* a message in its place (hud.js): brighter, and it arrives with a small bounce */
+.hud-hint.say { font-size: max(13px, calc(29 * var(--u))); font-weight: 800; color: #fff; animation: say .4s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes say { from { opacity: 0; transform: translateX(-50%) scale(.85); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+
+/* ---- the scale: the strip the player sings on ---- */
+/* the box only seats the strip on a dark fade; presses pass through it to the cave, except on the strip */
+#scale { position: absolute; left: 0; right: 0; bottom: 0; height: calc(300 * var(--u)); display: none; align-items: flex-end; pointer-events: none;
+  padding: 0 calc(28 * var(--u)) max(calc(44 * var(--u)), env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgba(1, 3, 10, .72) 58%); }
+.on-game #scale { display: flex; }
+#scale-track { position: relative; flex: 1; height: calc(136 * var(--u)); min-height: 52px; overflow: hidden; pointer-events: auto; cursor: pointer; touch-action: none;
+  border-radius: calc(28 * var(--u)); border: 1px solid rgba(170, 205, 255, .3);
+  background: linear-gradient(180deg, rgba(160, 195, 255, .13), rgba(110, 140, 230, .04));
+  box-shadow: inset 0 0 calc(34 * var(--u)) rgba(120, 170, 255, .12), 0 0 calc(26 * var(--u)) rgba(90, 140, 255, .12);
+  transition: border-color .15s, box-shadow .15s; }
+#scale.down #scale-track { border-color: rgba(200, 228, 255, .7);
+  box-shadow: inset 0 0 calc(40 * var(--u)) rgba(140, 190, 255, .22), 0 0 calc(34 * var(--u)) rgba(110, 170, 255, .28); }
+/* marks of the notes found: a line at the note's place in its crystal's colour (--c), on a faint band as
+   wide as the stretch that counts as the note (--band, set by hud.js) */
+#scale-marks { position: absolute; inset: 0; pointer-events: none; }
+#scale-marks i { position: absolute; top: 0; bottom: 0; width: var(--band); transform: translateX(-50%); animation: mark-in .5s ease-out;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 34%, transparent) 30%, color-mix(in srgb, var(--c) 34%, transparent) 70%, transparent); }
+#scale-marks i::after { content: ""; position: absolute; left: 50%; top: 16%; bottom: 16%; width: max(2px, calc(4 * var(--u))); transform: translateX(-50%); border-radius: 99px;
+  background: var(--c); box-shadow: 0 0 calc(16 * var(--u)) var(--c); }
+@keyframes mark-in { from { opacity: 0; filter: brightness(3); } to { opacity: 1; filter: none; } }
+/* the clock: a line along the top that runs out from full while the player is between notes */
+#scale-clock { position: absolute; left: 0; right: 0; top: 0; height: max(3px, calc(7 * var(--u))); transform-origin: 0 50%; transform: scaleX(0); opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, #ff7a66, #ffd66b 45%, #fff); box-shadow: 0 0 calc(14 * var(--u)) rgba(255, 214, 107, .8); }
+#scale.timed #scale-clock { opacity: 1; }
+/* the light under the finger. There are two of them: a sung note may lie on the strip twice (hud.js) */
+.scale-glow { position: absolute; left: 0; top: 50%; width: calc(190 * var(--u)); height: calc(190 * var(--u)); margin: calc(-95 * var(--u)) 0 0 calc(-95 * var(--u)); border-radius: 50%;
+  pointer-events: none; opacity: 0; transition: opacity .16s; --c: rgb(150, 215, 255);
+  background: radial-gradient(circle, rgba(255, 255, 255, .95) 0%, color-mix(in srgb, var(--c) 60%, transparent) 20%, transparent 68%); }
+/* on the wanted note the light takes the crystal's colour and swells */
+.scale-glow.right { background: radial-gradient(circle, #fff 0%, color-mix(in srgb, var(--c) 92%, transparent) 26%, transparent 70%); transform: scale(1.25); }
+/* a hairline through the light marks the exact place */
+.scale-glow::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: linear-gradient(transparent, rgba(255, 255, 255, .9) 35%, rgba(255, 255, 255, .9) 65%, transparent); }
+.scale-glow.on { opacity: 1; }
+/* played with the voice (hud.js): the strip only shows, and presses pass through it to the cave. A
+   microphone waits in its middle until a voice is heard */
+#scale.voice #scale-track { pointer-events: none; cursor: default; }
+#scale-mic { position: absolute; left: 50%; top: 50%; width: calc(70 * var(--u)); height: calc(70 * var(--u)); min-width: 30px; min-height: 30px; transform: translate(-50%, -50%);
+  pointer-events: none; opacity: 0; transition: opacity .25s; color: #cfe2ff; }
+#scale-mic svg { width: 100%; height: 100%; display: block; }
+#scale.voice #scale-mic { opacity: .5; animation: mic-wait 2.4s ease-in-out infinite; }
+#scale.voice.down #scale-mic { opacity: 0; animation: none; }
+@keyframes mic-wait { 50% { opacity: .22; } }
+
+/* ---- buttons ---- */
+.btn { font: inherit; font-size: max(12px, calc(26 * var(--u))); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); cursor: pointer;
+  padding: calc(20 * var(--u)) calc(46 * var(--u)); border-radius: 99px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(170, 205, 255, .36);
+  transition: transform .12s, background .12s, border-color .12s, box-shadow .12s; }
+.btn:hover { background: rgba(255, 255, 255, .12); border-color: rgba(200, 225, 255, .7); transform: translateY(calc(-1 * var(--u))); }
+.btn:active { transform: translateY(calc(1 * var(--u))); }
+.btn-play, .btn-main { color: #0a1030; border-color: transparent; background: linear-gradient(110deg, var(--ice), #a9c2ff 50%, var(--violet)); }
+.btn-play:hover, .btn-main:hover { background: linear-gradient(110deg, #b4f8ff, #cfdcff 50%, #d6c4ff); border-color: transparent; }
+
+/* ---- the end of a run ---- */
+.veil { position: absolute; inset: 0; z-index: 6; display: none; align-items: center; justify-content: center; background: rgba(2, 4, 12, .68); }
+.veil.show { display: flex; animation: fade .4s ease-out; }
+.card { display: flex; flex-direction: column; align-items: center; gap: calc(12 * var(--u)); text-align: center; width: calc(540 * var(--u)); max-width: 90%;
+  padding: calc(46 * var(--u)) calc(36 * var(--u)) calc(48 * var(--u)); border-radius: calc(32 * var(--u));
+  background: linear-gradient(180deg, rgba(27, 33, 64, .96), rgba(8, 11, 27, .97)); border: 1px solid rgba(170, 205, 255, .28);
+  box-shadow: 0 calc(30 * var(--u)) calc(90 * var(--u)) rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .09); }
+.veil.show .card { animation: card-in .4s cubic-bezier(.2, 1.3, .4, 1); }
+@keyframes card-in { from { transform: translateY(calc(24 * var(--u))) scale(.95); } to { transform: none; } }
+.card-kicker { font-size: max(10px, calc(20 * var(--u))); font-weight: 800; letter-spacing: .24em; text-transform: uppercase; color: var(--dim); }
+.card-title { font-size: calc(42 * var(--u)); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.15; }
+.over-score { margin-top: calc(8 * var(--u)); font-size: calc(170 * var(--u)); font-weight: 900; line-height: .95; font-variant-numeric: tabular-nums;
+  background: linear-gradient(100deg, var(--ice), #a9c2ff 35%, var(--violet) 65%, var(--rose)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 calc(24 * var(--u)) rgba(150, 180, 255, .35)); }
+.over-label { font-size: max(11px, calc(22 * var(--u))); font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #cddaf0; }
+.over-best { margin-top: calc(14 * var(--u)); font-size: max(11px, calc(21 * var(--u))); color: var(--dim); }
+.card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(16 * var(--u)); margin-top: calc(30 * var(--u)); }
+#over.record .card { border-color: rgba(255, 217, 138, .6); box-shadow: 0 calc(30 * var(--u)) calc(90 * var(--u)) rgba(0, 0, 0, .6), 0 0 calc(60 * var(--u)) rgba(255, 217, 138, .22), inset 0 1px 0 rgba(255, 255, 255, .09); }
+#over.record .card-title { color: var(--gold); }
+
+/* ---- title screen: over the living cave ---- */
+#title { position: absolute; inset: 0; z-index: 8; display: none; flex-direction: column; align-items: center; justify-content: center;
+  /* a dark pool behind the text block so it reads over the crystals, darker edges, the cave in between */
+  background: radial-gradient(86% 40% at 50% 47%, rgba(2, 4, 12, .8) 0%, rgba(2, 4, 12, .55) 58%, rgba(2, 4, 12, 0) 100%),
+              linear-gradient(rgba(2, 4, 12, .5), rgba(2, 4, 12, 0) 22%, rgba(2, 4, 12, 0) 72%, rgba(2, 4, 12, .7)); }
+#title.show { display: flex; animation: fade .45s ease-out; }
+#title-logo { position: absolute; left: calc(30 * var(--u)); top: calc(32 * var(--u)); width: calc(200 * var(--u)); min-width: 84px; }
+#title-logo svg { width: 100%; height: auto; display: block; }
+.title-main { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; padding: 0 calc(36 * var(--u)); }
+
+.title-name { margin: 0; display: flex; flex-direction: column; align-items: center; text-transform: uppercase; line-height: 1; }
+.t-crystalline { font-size: calc(88 * var(--u)); font-weight: 800; letter-spacing: .05em; margin-right: -.05em;
+  background: linear-gradient(100deg, var(--ice) 2%, #a9c2ff 30%, var(--violet) 55%, var(--rose) 80%, var(--gold) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 calc(3 * var(--u)) calc(3 * var(--u)) rgba(1, 3, 10, .85)) drop-shadow(0 0 calc(30 * var(--u)) rgba(140, 170, 255, .45)); }
+.t-choir { margin-top: calc(16 * var(--u)); font-size: calc(46 * var(--u)); font-weight: 300; letter-spacing: 1.1em; margin-right: -1.1em; color: #fff; text-shadow: 0 calc(2 * var(--u)) calc(14 * var(--u)) rgba(1, 3, 10, .85); }
+.title-tag { margin: calc(34 * var(--u)) 0 calc(46 * var(--u)); font-size: max(12px, calc(25 * var(--u))); letter-spacing: .05em; color: #e6eefb; text-shadow: 0 1px calc(10 * var(--u)) rgba(1, 3, 10, .9); }
+
+/* one control with three cells: the choices are mutually exclusive, Play is the action */
+.title-levels { display: flex; gap: calc(6 * var(--u)); padding: calc(6 * var(--u)); border-radius: 99px; background: rgba(5, 9, 24, .78); border: 1px solid rgba(170, 205, 255, .34); }
+.level { font: inherit; font-size: max(11px, calc(23 * var(--u))); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); cursor: pointer;
+  padding: calc(16 * var(--u)) calc(38 * var(--u)); border: 0; border-radius: 99px; background: transparent; transition: color .15s, background .15s, box-shadow .15s; }
+.level:hover { color: #fff; }
+.level.on { color: #06101f; background: var(--lvl); box-shadow: 0 0 calc(22 * var(--u)) var(--lvl-glow); }
+.level-easy { --lvl: #5cf08a; --lvl-glow: rgba(92, 240, 138, .45); }
+.level-normal { --lvl: #ffd66b; --lvl-glow: rgba(255, 214, 107, .45); }
+.level-hard { --lvl: #ff7a66; --lvl-glow: rgba(255, 122, 102, .5); }
+.title-level-note { margin: calc(18 * var(--u)) 0 calc(30 * var(--u)); min-height: 1.3em; font-size: max(11px, calc(21 * var(--u))); color: #cddaf0; text-shadow: 0 1px calc(8 * var(--u)) rgba(1, 3, 10, .9); }
+
+/* "Play with voice": a switch (title.js). While the microphone is listened to (.live) a ring around its
+   glyph swells with the loudness (--level, 0..1) and turns gold while a note is heard (.heard) */
+.voice { --level: 0; display: flex; align-items: center; gap: calc(16 * var(--u)); font: inherit; font-size: max(11px, calc(23 * var(--u))); font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--dim); cursor: pointer; padding: calc(9 * var(--u)) calc(14 * var(--u)) calc(9 * var(--u)) calc(12 * var(--u)); border-radius: 99px;
+  background: rgba(5, 9, 24, .78); border: 1px solid rgba(170, 205, 255, .34); transition: color .15s, border-color .15s; }
+.voice:hover, .voice.on { color: #fff; }
+.voice.on { border-color: rgba(200, 225, 255, .7); }
+.voice:disabled { opacity: .45; cursor: default; color: var(--dim); }
+.voice-icon { position: relative; width: calc(46 * var(--u)); height: calc(46 * var(--u)); min-width: 22px; min-height: 22px; transition: color .15s; }
+.voice-icon svg { position: relative; width: 100%; height: 100%; display: block; }
+.voice-icon::before { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: 0; transition: opacity .2s; transform: scale(calc(.7 + 1.5 * var(--level)));
+  background: radial-gradient(circle, rgba(125, 243, 255, .6), rgba(125, 243, 255, 0) 70%); }
+.voice.live .voice-icon::before { opacity: 1; }
+.voice.heard .voice-icon { color: var(--gold); }
+.voice.heard .voice-icon::before { background: radial-gradient(circle, rgba(255, 217, 138, .75), rgba(255, 217, 138, 0) 70%); }
+.voice-switch { position: relative; flex: none; width: calc(64 * var(--u)); height: calc(36 * var(--u)); min-width: 32px; min-height: 18px; border-radius: 99px; background: rgba(160, 190, 240, .2); transition: background .15s; }
+.voice-switch i { position: absolute; left: 8%; top: 14%; height: 72%; aspect-ratio: 1; border-radius: 50%; background: var(--dim); transition: transform .15s, background .15s; }
+.voice.on .voice-switch { background: linear-gradient(110deg, var(--ice), #a9c2ff 50%, var(--violet)); }
+.voice.on .voice-switch i { transform: translateX(108%); background: #0a1030; }
+.voice.asking .voice-switch { animation: voice-asking 1s ease-in-out infinite; }
+@keyframes voice-asking { 50% { opacity: .45; } }
+/* two lines are kept for it, so the screen does not jump when the line changes */
+.title-voice-note { margin: calc(14 * var(--u)) 0 calc(30 * var(--u)); min-height: 2.7em; max-width: 92%; line-height: 1.35; white-space: pre-line; font-size: max(11px, calc(21 * var(--u))); color: #cddaf0; text-shadow: 0 1px calc(8 * var(--u)) rgba(1, 3, 10, .9); }
+.btn-play { font-size: max(15px, calc(36 * var(--u))); letter-spacing: .28em; padding: calc(26 * var(--u)) calc(110 * var(--u)) calc(26 * var(--u)) calc(120 * var(--u)); animation: play-glow 2.6s ease-in-out infinite; }
+@keyframes play-glow { 0%, 100% { box-shadow: 0 0 calc(24 * var(--u)) rgba(150, 190, 255, .4); } 50% { box-shadow: 0 0 calc(48 * var(--u)) rgba(170, 160, 255, .75); } }
+.title-best { display: flex; align-items: baseline; gap: calc(14 * var(--u)); margin-top: calc(34 * var(--u)); font-size: max(10px, calc(20 * var(--u))); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #b9c9e2;
+  text-shadow: 0 1px calc(8 * var(--u)) rgba(1, 3, 10, .9); }
+.title-best b { font-size: calc(34 * var(--u)); letter-spacing: .02em; color: #fff; font-variant-numeric: tabular-nums; }
+.title-help { position: absolute; left: calc(40 * var(--u)); right: calc(40 * var(--u)); bottom: max(calc(40 * var(--u)), env(safe-area-inset-bottom)); margin: 0; text-align: center; line-height: 1.5;
+  font-size: max(10px, calc(20 * var(--u))); letter-spacing: .05em; color: #c3d2ea; text-shadow: 0 1px calc(8 * var(--u)) rgba(1, 3, 10, .9); }
+
+/* ---- sound, exit, fullscreen (chrome.js, per ../buttons.md): column in the top right corner, above everything ---- */
+#chrome { position: absolute; top: calc(26 * var(--u)); right: calc(26 * var(--u)); z-index: 10; display: flex; flex-direction: column; gap: calc(11 * var(--u)); }
+/* in a run a lit cave is bright behind the column: it gets a dark backing */
+#chrome.on-scene { margin: calc(-8 * var(--u)); padding: calc(8 * var(--u)); border-radius: calc(22 * var(--u)); background: rgba(2, 5, 14, .42); }
+.chrome-btn { width: calc(56 * var(--u)); height: calc(56 * var(--u)); min-width: 28px; min-height: 28px; display: flex; align-items: center; justify-content: center; padding: 0;
+  color: #8aa0bd; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(150, 180, 220, 0.30); border-radius: calc(15 * var(--u)); cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease; }
+.chrome-btn:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(150, 180, 220, 0.55); }
+.chrome-btn.bright { color: #e6eef8; }               /* sound "on" */
+.chrome-btn.active { color: #e6eef8; background: rgba(255, 255, 255, 0.09); border-color: rgba(150, 180, 220, 0.55); }     /* "?" while the hint is up */
+.chrome-btn[hidden] { display: none; }               /* display: flex would otherwise beat [hidden] */
+.chrome-btn svg { width: 100%; height: 100%; flex: none; display: block; }
+
+#err { position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 12; display: none; padding: 10px 14px; border-radius: 8px; font-size: 14px; color: #ff9a8f; background: rgba(0, 0, 0, .7); }

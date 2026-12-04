@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Crystalline Choir</title>
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <!-- three.js is the only external dependency (same bridge as ../game8 and ../game9). The module is loaded
+       from the CDN and put on window.THREE, so every other file stays a plain script with no import/export. -->
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="wrap" class="on-title">
+    <!-- 3D scene: stage.js appends the canvas. A press on it plays the cave's melody (input.js) -->
+    <div id="view"></div>
+
+    <!-- Screen-space dressing over the scene: edge darkening, and the flash of a mistake or of an opened cave (fx.js) -->
+    <div id="vignette"></div>
+    <div id="flash"></div>
+    <!-- The dark between two caves (hud.js) -->
+    <div id="curtain"></div>
+
+    <!-- In-game HUD (hud.js). All sizes are in --u units, set by stage.js from the size of #wrap -->
+    <div id="hud">
+      <div class="hud-cave">
+        <span class="hud-label">Cave</span>
+        <b id="hud-cave">1</b>
+      </div>
+      <!-- The notes: the run's lives, one glyph each (hud.js injects them) -->
+      <div id="hud-notes" aria-label="Notes left"></div>
+      <div class="hud-hint" id="hud-hint"></div>
+    </div>
+
+    <!-- The scale: the strip the player presses and slides along to sing (input.js). On it (hud.js): the marks
+         of the notes found, the clock that runs between notes, the light under the finger. Played with the
+         voice (mic.js) it only shows: a microphone while it listens, and the note sung, which may lie on the
+         strip twice (the second light). -->
+    <div id="scale">
+      <div id="scale-track">
+        <div id="scale-marks"></div>
+        <i id="scale-mic"></i>
+        <i id="scale-clock"></i>
+        <i id="scale-glow" class="scale-glow"></i>
+        <i id="scale-glow2" class="scale-glow"></i>
+      </div>
+    </div>
+
+    <!-- End of the run: how many caves were opened (hud.js) -->
+    <div id="over" class="veil">
+      <div class="card">
+        <span class="card-kicker" id="over-kicker"></span>
+        <b class="card-title" id="over-title"></b>
+        <b class="over-score" id="over-score">0</b>
+        <span class="over-label" id="over-label"></span>
+        <span class="over-best" id="over-best"></span>
+        <div class="card-actions">
+          <button id="over-again" class="btn btn-main" type="button">Sing again</button>
+          <button id="over-menu" class="btn" type="button">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title screen (title.js): the cave stays alive behind it. The Xsolla logo is injected by chrome.js:
+         the HTML must not contain an <svg> (the mini-app validator flags <svg> next to <script> as XSS). -->
+    <div id="title" class="show">
+      <div id="title-logo"></div>
+      <div class="title-main">
+        <h1 class="title-name"><span class="t-crystalline">Crystalline</span><span class="t-choir">Choir</span></h1>
+        <p class="title-tag">Listen to the crystals. Sing their melody back.</p>
+        <div class="title-levels" id="title-levels" role="radiogroup" aria-label="Difficulty"></div>
+        <p class="title-level-note" id="title-level-note"></p>
+        <!-- "Play with voice": switching it on asks for the microphone (mic.js). title.js injects the glyph -->
+        <button id="title-voice" class="voice" type="button" role="switch" aria-checked="false">
+          <span class="voice-icon" id="title-voice-icon"></span>
+          <span class="voice-label">Play with voice</span>
+          <span class="voice-switch"><i></i></span>
+        </button>
+        <p class="title-voice-note" id="title-voice-note"></p>
+        <button id="title-play" class="btn btn-play" type="button">Play</button>
+        <div class="title-best" id="title-best"></div>
+      </div>
+      <p class="title-help" id="title-help"></p>
+    </div>
+
+    <!-- Sound, exit and fullscreen buttons (chrome.js), above every other layer -->
+    <div id="chrome"></div>
+
+    <div id="err"></div>
+  </div>
+
+  <!-- Load order: the three module first, then plain scripts in dependency order. Module and defer scripts run
+       in document order, so THREE exists by the time main.js boots.
+       constants -> util, tween -> shaders and stage -> world (cave, crystals, fx) -> camera
+       -> music and sound (melody, synth, sfx), the microphone (mic) -> rules (game)
+       -> interface (hud, results, chrome, title), input -> main. -->
+  <script type="module">
+    import * as THREE from 'three';
+    window.THREE = THREE;
+  </script>
+  <script defer src="js/constants.js"></script>
+  <script defer src="js/util.js"></script>
+  <script defer src="js/tween.js"></script>
+  <script defer src="js/glsl.js"></script>
+  <script defer src="js/stage.js"></script>
+  <script defer src="js/cave.js"></script>
+  <script defer src="js/crystals.js"></script>
+  <script defer src="js/fx.js"></script>
+  <script defer src="js/bubble.js"></script>
+  <script defer src="js/camera.js"></script>
+  <script defer src="js/melody.js"></script>
+  <script defer src="js/synth.js"></script>
+  <script defer src="js/sfx.js"></script>
+  <script defer src="js/mic.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/hud.js"></script>
+  <script defer src="js/results.js"></script>
+  <script defer src="js/chrome.js"></script>
+  <script defer src="js/title.js"></script>
+  <script defer src="js/input.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
