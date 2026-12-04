@@ -9,6 +9,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read   # lets the wait step list this run's artifacts
 
 concurrency:
   group: "pages"
@@ -36,8 +37,21 @@ jobs:
         with:
           path: '.'
 
+      # GitHub can take a moment to list a freshly uploaded artifact; deploy-pages
+      # checks only once and fails with "No artifacts named github-pages were found".
+      - name: Wait for artifact to be visible
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 24); do
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages" --jq .total_count || echo 0)
+            if [ "$n" -ge 1 ]; then echo "Artifact visible ($n)"; exit 0; fi
+            echo "Artifact not visible yet (try $i/24)"; sleep 5
+          done
+          echo "::error::Artifact github-pages never became visible"; exit 1
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
         with:
-          timeout: 1200000   # 20 min in ms, up from the 10 min default
+          timeout: 600000   # 10 min in ms, the maximum deploy-pages allows
