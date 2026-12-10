@@ -17,7 +17,7 @@ const Main = {
     Results.init();
     Chrome.init();
     if (typeof THREE === 'undefined') {
-      Hud.showError('Could not load three.js from the CDN. Check your internet connection and reload the page.');
+      Hud.showError('Could not load three.js (lib/three.module.min.js). Make sure the page is served over http, not opened as a file, and reload.');
       return;
     }
     Stage.init(document.getElementById('view'));

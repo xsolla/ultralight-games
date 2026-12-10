@@ -133,9 +133,10 @@ vertical angle of view widens so the horizontal one is kept and the canyon is ne
 - **No build, bundler, transpiler or npm.** The files in the repo are the files that ship.
 - **No `import`/`export` in our files.** Plain `<script defer src>` tags in dependency order; a module
   is a global `const` (`Game`, `Track`, `CONFIG`...), as in the sibling games.
-- **three.js comes from the CDN** (jsdelivr, r170) through one bridge in `index.html` that puts it on
-  `window.THREE`, exactly as `../game8` does. It is the only exception to "no CDN". For offline use,
-  put three next to the game and load it locally (since r160 it ships only as an ES module).
+- **three.js is vendored** in `lib/three.module.min.js` (r170, MIT licence in `lib/three.LICENSE`) and loaded
+  through one bridge in `index.html` (import map + a module that puts it on `window.THREE`), exactly as
+  `../game8` does. No CDN. Since r160 three ships only as an ES module, so the page needs an http server,
+  not `file://`. To upgrade, replace the file in `lib/` (`../game8` and `../game10` hold identical copies).
 - **Balance and tuning live only in `js/constants.js`.** No gameplay number anywhere else. Exceptions:
   the shape of procedural models and the bodies of the GLSL shaders.
 - **The rules never see a curve.** They work in straight canyon coordinates (section 4); the turns are
@@ -311,8 +312,8 @@ Deviations, both for a reason:
 
 From the repo root, the portal's server (`.claude/launch.json` there, port 8934) serves this game at
 `/game9/index.html`. From this folder, `.claude/launch.json` has `game9` (python, port 8090) and
-`game9-ps` (PowerShell, port 8091, sends `Cache-Control: no-store`). three.js is loaded from the CDN,
-so the page needs the internet.
+`game9-ps` (PowerShell, port 8091, sends `Cache-Control: no-store`). three.js is local (`lib/`),
+so no internet is needed.
 
 `python -m http.server` sends no `Cache-Control`, and the browser may keep old scripts. Hard-reload
 (Ctrl+F5), use the `-ps` server, or refresh the cache from the console:

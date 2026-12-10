@@ -6,10 +6,10 @@
   <title>Crystalline Choir</title>
   <link rel="stylesheet" href="css/styles.css" />
 
-  <!-- three.js is the only external dependency (same bridge as ../game8 and ../game9). The module is loaded
-       from the CDN and put on window.THREE, so every other file stays a plain script with no import/export. -->
+  <!-- three.js is the only external dependency (same bridge as ../game8 and ../game9). The module (r170) is loaded
+       from lib/ and put on window.THREE, so every other file stays a plain script with no import/export. -->
   <script type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+    { "imports": { "three": "./lib/three.module.min.js" } }
   </script>
 </head>
 <body>

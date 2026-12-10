@@ -6,10 +6,10 @@
   <title>Puzzle and Racing</title>
   <link rel="stylesheet" href="css/styles.css" />
 
-  <!-- three.js: единственная внешняя зависимость. Модуль подключается с CDN и кладётся в window.THREE,
+  <!-- three.js (r170): единственная внешняя библиотека, лежит локально в lib/. Модуль кладётся в window.THREE,
        чтобы остальные файлы могли оставаться обычными скриптами без import/export (как в соседних играх). -->
   <script type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+    { "imports": { "three": "./lib/three.module.min.js" } }
   </script>
 </head>
 <body>

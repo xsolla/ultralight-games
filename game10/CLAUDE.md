@@ -210,8 +210,10 @@ Not settled: ask rather than assume.
 - **No build, bundler, transpiler or npm.** The files in the repo are the files that ship.
 - **No `import`/`export` in our files.** Plain `<script defer src>` tags in dependency order; a module
   is a global `const` (`Game`, `Cave`, `CONFIG`...), as in the sibling games.
-- **three.js comes from the CDN** (jsdelivr, r170) through one bridge in `index.html` that puts it on
-  `window.THREE`, exactly as `../game8` and `../game9` do. It is the only exception to "no CDN".
+- **three.js is vendored** in `lib/three.module.min.js` (r170, MIT licence in `lib/three.LICENSE`) and loaded
+  through one bridge in `index.html` (import map + a module that puts it on `window.THREE`), exactly as
+  `../game8` and `../game9` do. No CDN. Since r160 three ships only as an ES module, so the page needs an
+  http server, not `file://`. To upgrade, replace the file in `lib/` (the sibling games hold identical copies).
 - **Balance and tuning live only in `js/constants.js`.** No gameplay number anywhere else. Exceptions:
   the proportions of the crystal shapes (`Crystals.TYPES`, next to the code that builds them) and the
   bodies of the GLSL shaders.
@@ -448,7 +450,7 @@ Deviations, each for a reason:
 
 ## 9. Running and debugging
 
-three.js is loaded from the CDN, so the page needs the internet.
+three.js is local (`lib/`), so no internet is needed.
 
 - From the repo root: `../.claude/launch.json` has `all-games` (python, port 8934) and `all-games-ps`
   (PowerShell, port 8935, sends `Cache-Control: no-store`). The game is at `/game10/index.html`.
