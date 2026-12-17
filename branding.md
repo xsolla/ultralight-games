@@ -399,7 +399,106 @@ check a new one.
 
 ---
 
-## 6. Per-game deviations (and why)
+## 6. Turn-your-device hint (landscape games)
+
+Every **horizontal (landscape) game** must show this mark in portrait
+orientation. It is a glowing phone that turns sideways, and it invites the
+player to rotate the device. It is decorative only.
+
+Reference: **game1** (`index.html`, `style.css`). game2, game3 and game4 carry
+the same copy. It lives in the empty band **above** the game area and never
+covers the game. It is hidden in landscape, where the game fills the window.
+
+### Markup
+
+```html
+<!-- Portrait-only "turn your device" hint. Decorative. -->
+<div class="rotate-hint" aria-hidden="true">
+  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <g class="rh-phone">
+      <rect x="22" y="13" width="20" height="38" rx="4"/>
+      <path d="M29 18h6"/>
+      <circle cx="32" cy="45" r="1.3" fill="currentColor" stroke="none"/>
+    </g>
+    <path d="M33 4.5 A27.5 27.5 0 0 1 59.5 31"/>
+    <path d="M55 27 L59.5 31.5 L64 27"/>
+  </svg>
+</div>
+```
+
+The markup is injected from JS when the game uses the `<svg>`-free HTML rule
+(§5) — the `<div class="rotate-hint">` element simply stays empty.
+
+### CSS
+
+`--rotate-space` is the height of the empty band above the game area. The mark
+centres itself in that band.
+
+```css
+.rotate-hint {
+  --rotate-space: calc((100vh - 75vw) / 2);   /* game1: calc((100vh - var(--fh) - 2 * var(--fm)) / 2) */
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--rotate-space);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 50;
+}
+@media (orientation: portrait) {
+  .rotate-hint { display: flex; }
+}
+.rotate-hint svg {
+  width: clamp(28px, calc(var(--rotate-space) * 0.62), 96px);
+  height: auto;
+  overflow: visible;
+  color: #7ed8f0;
+  filter: drop-shadow(0 0 3px rgba(126, 216, 240, 0.95))
+          drop-shadow(0 0 12px rgba(126, 216, 240, 0.55));
+  animation: rotate-hint-glow 2.4s ease-in-out infinite;
+}
+.rotate-hint .rh-phone {
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+  animation: rotate-hint-turn 2.4s ease-in-out infinite;
+}
+@keyframes rotate-hint-turn {
+  0%, 20%  { transform: rotate(0deg); }
+  45%, 75% { transform: rotate(90deg); }
+  100%     { transform: rotate(0deg); }
+}
+@keyframes rotate-hint-glow {
+  0%, 100% { opacity: 0.72; }
+  50%      { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rotate-hint svg, .rotate-hint .rh-phone { animation: none; }
+}
+```
+
+### Rules
+
+| Property | Value |
+|---|---|
+| Colour | `#7ed8f0`, plus two drop-shadows of the same colour |
+| SVG viewBox | `0 0 64 64`, stroke width `2.6`, round caps and joins |
+| Phone | `20 × 38` rect at `(22, 13)`, radius `4`; speaker line `M29 18h6`; home dot `r = 1.3` at `(32, 45)` |
+| Turn arrow | Arc `M33 4.5 A27.5 27.5 0 0 1 59.5 31`, head `M55 27 L59.5 31.5 L64 27` |
+| Glow cycle | `2.4s`, opacity `0.72 ↔ 1` |
+| Turn cycle | `2.4s`, `0°` until 20%, `90°` at 45–75%, back to `0°` at 100%, pivot `(32, 32)` |
+| Visibility | Portrait only (`@media (orientation: portrait)`); `display: none` in landscape |
+| Accessibility | `aria-hidden="true"`, `pointer-events: none` |
+| Motion | Disabled under `prefers-reduced-motion: reduce` |
+
+**Orientation map (checked 2026-12-17):** landscape games are game1, game2,
+game3, game4 and game9. Games 5, 6, 7, 8 and 10 are 9:16 portrait. game1–game4
+carry the mark; **game9 (landscape, Three.js) does not have it yet** — add it
+when that game is next touched.
+
+---
+
+## 7. Per-game deviations (and why)
 
 The spec above is the default. These games deviate deliberately — match the
 *appearance* values regardless, and only diverge on layout when there is a
