@@ -492,9 +492,10 @@ centres itself in that band.
 | Motion | Disabled under `prefers-reduced-motion: reduce` |
 
 **Orientation map (checked 2026-12-17):** landscape games are game1, game2,
-game3, game4 and game9. Games 5, 6, 7, 8 and 10 are 9:16 portrait. game1–game4
-carry the mark; **game9 (landscape, Three.js) does not have it yet** — add it
-when that game is next touched.
+game3, game4 and game9. Games 5, 6, 7, 8 and 10 are 9:16 portrait. All five
+landscape games carry the mark. game9 uses the `<svg>`-free HTML rule (§5):
+`index.html` holds an empty `<div class="rotate-hint">`, and `js/chrome.js`
+injects the SVG in `Chrome.init()`.
 
 ---
 

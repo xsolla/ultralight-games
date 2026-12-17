@@ -13,6 +13,10 @@
   </script>
 </head>
 <body>
+  <!-- Portrait-only "turn your device" hint, centered in the empty band above the game area.
+       Decorative. The <svg> is injected by chrome.js so this HTML stays <svg>-free (see ../branding.md §5-6). -->
+  <div class="rotate-hint" aria-hidden="true"></div>
+
   <div id="wrap" class="on-title">
     <!-- 3D scene: stage.js appends the canvas -->
     <div id="view"></div>

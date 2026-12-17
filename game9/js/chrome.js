@@ -31,6 +31,18 @@ const Chrome = {
     'M116.976 5.34541L131.944 33.2089L146.393 5.34541H151.688L169.997 40.6531H127.065L108.101 5.34541H116.976ZM139.348 34.0962H158.385L148.875 15.1397L139.348 34.0962Z',
   ],
 
+  // Portrait-only "turn your device" hint (../branding.md, section 6). Injected from JS so index.html
+  // stays <svg>-free (see section 5: the mini-app validator flags <svg> next to <script> as XSS).
+  ROTATE_HINT_SVG: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
+    '<g class="rh-phone">' +
+      '<rect x="22" y="13" width="20" height="38" rx="4"/>' +
+      '<path d="M29 18h6"/>' +
+      '<circle cx="32" cy="45" r="1.3" fill="currentColor" stroke="none"/>' +
+    '</g>' +
+    '<path d="M33 4.5 A27.5 27.5 0 0 1 59.5 31"/>' +
+    '<path d="M55 27 L59.5 31.5 L64 27"/>' +
+  '</svg>',
+
   // Icons: a 30 x 30 viewBox where one unit is one pixel of the spec (../buttons.md, section 3)
   ICONS: {
     on: '<path d="M8.2 13 H11 L14.6 10.2 V19.8 L11 17 H8.2 Z" fill="currentColor"/>' +
@@ -60,6 +72,9 @@ const Chrome = {
     const logo = document.getElementById('title-logo');
     if (logo) logo.innerHTML = `<svg viewBox="0 4.53857 169.997 36.9211" fill="none" aria-label="Xsolla" role="img">` +
       Chrome.LOGO_PATHS.map(d => `<path fill-rule="evenodd" clip-rule="evenodd" d="${d}" fill="${Chrome.LOGO_FILL}"/>`).join('') + '</svg>';
+
+    const hint = document.querySelector('.rotate-hint');
+    if (hint) hint.innerHTML = Chrome.ROTATE_HINT_SVG;
 
     const col = document.getElementById('chrome');
     for (const [name, action] of [['sound', Chrome.cycleSound], ['exit', () => Game.stop()], ['fullscreen', Chrome.toggleFullscreen]]) {
