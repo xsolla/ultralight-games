@@ -369,7 +369,7 @@
         point = v(hit.point); normal = v(hit.normal);
       }
       const mat = own(ctx, new THREE.MeshBasicMaterial({ map: RDC.Mat.ringTexture(), color, transparent: true,
-        depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5, side: THREE.DoubleSide }));
+        depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0.5, side: THREE.DoubleSide }));   // over the bumps of the wall
       const ring = new THREE.Mesh(own(ctx, new THREE.PlaneGeometry(2.4, 2.8)), mat);
       ring.position.copy(point).addScaledVector(normal, 0.25);
       ring.lookAt(ring.position.clone().add(normal));

@@ -20,6 +20,8 @@
       this.threshold = 1.0;
       this.samples = 4;
       this.targets = null;
+      this.wave = new THREE.Vector4(0.5, 0.5, 0, 0);   // a shock wave (caveFx.js): x, y, radius in screen heights, strength
+      this.heat = 0;                                   // a fire shakes the air around uWave.xy for a moment
 
       this.brightMat = new THREE.ShaderMaterial({
         uniforms: { tDiffuse: { value: null }, uThreshold: { value: this.threshold } },
@@ -53,20 +55,21 @@
         uniforms: {
           tScene: { value: null }, tB1: { value: null }, tB2: { value: null }, tB3: { value: null },
           uStrength: { value: this.strength }, uVignette: { value: 0.32 },
-          uHaze: { value: 0 }, uTime: RDC.Mat ? RDC.Mat.shared.uTime : { value: 0 },
-          tCrack: { value: null }, uCrack: { value: new THREE.Vector4() }, uAspect: { value: 1 },
+          uHaze: { value: 0 }, uHeat: { value: 0 }, uTime: RDC.Mat ? RDC.Mat.shared.uTime : { value: 0 },
+          tCrack: { value: null }, uCrack: { value: new THREE.Vector4() }, uWave: { value: this.wave }, uAspect: { value: 1 },
         },
         vertexShader: VERT,
         fragmentShader: `
           uniform sampler2D tScene, tB1, tB2, tB3; uniform float uStrength; uniform float uVignette;
-          uniform float uHaze; uniform float uTime;
-          uniform sampler2D tCrack; uniform vec4 uCrack; uniform float uAspect;
+          uniform float uHaze, uHeat; uniform float uTime;
+          uniform sampler2D tCrack; uniform vec4 uCrack, uWave; uniform float uAspect;
           varying vec2 vUv;
           void main(){
             // Heat haze: a gentle shimmer, strongest near the floor (lower screen).
             vec2 uv = vUv;
-            if (uHaze > 0.0) {
-              float w = uHaze * (1.0 - smoothstep(0.1, 0.6, vUv.y));
+            if (uHaze + uHeat > 0.0) {
+              float w = uHaze * (1.0 - smoothstep(0.1, 0.6, vUv.y))
+                + uHeat * (1.0 - smoothstep(0.12, 0.42, length((vUv - uWave.xy) * vec2(uAspect, 0.8))));
               uv.x += sin(vUv.y * 85.0 + uTime * 3.6 + sin(vUv.x * 23.0 + uTime * 1.7) * 2.0) * 0.0008 * w;
               uv.y += sin(vUv.x * 61.0 - uTime * 2.9) * 0.0006 * w;
             }
@@ -75,7 +78,14 @@
               float d = length((vUv - uCrack.xy) * vec2(uAspect, 1.0));
               uv += (texture2D(tCrack, vUv).gb - 0.50196) * vec2(1.0 / uAspect, 1.0) * 0.07 * uCrack.w * step(d, uCrack.z);
             }
-            vec3 c = texture2D(tScene, uv).rgb;
+            // Shock wave: a ring of thick air runs outwards.
+            float rim = 0.0;
+            if (uWave.w > 0.0) {
+              vec2 p = (vUv - uWave.xy) * vec2(uAspect, 1.0); float d = length(p), o = (d - uWave.z) / 0.075;
+              rim = exp(-o * o) * uWave.w;
+              uv -= p / max(d, 0.001) * vec2(1.0 / uAspect, 1.0) * rim * 0.11 * -o;
+            }
+            vec3 c = texture2D(tScene, uv).rgb * (1.0 + 0.45 * rim);
             vec3 b = texture2D(tB1, vUv).rgb * 0.5 + texture2D(tB2, vUv).rgb * 0.75 + texture2D(tB3, vUv).rgb * 1.0;
             c += b * uStrength * 0.45;
             vec2 q = vUv - 0.5;
@@ -140,9 +150,10 @@
       u.tScene.value = T.scene.texture;
       u.tB1.value = L[0].a.texture; u.tB2.value = L[1].a.texture; u.tB3.value = L[2].a.texture;
       u.uStrength.value = this.strength;
-      u.uHaze.value = this.haze || 0;
+      u.uHaze.value = this.haze || 0; u.uHeat.value = this.heat;
+      u.uAspect.value = T.w / T.h;
       const glass = this.glass;
-      if (glass && glass.crackT >= 0) { u.tCrack.value = glass.texture; u.uCrack.value.copy(glass.crack); u.uAspect.value = T.w / T.h; }
+      if (glass && glass.crackT >= 0) { u.tCrack.value = glass.texture; u.uCrack.value.copy(glass.crack); }
       else u.uCrack.value.w = 0;
       this.pass(this.compMat, null);
     }

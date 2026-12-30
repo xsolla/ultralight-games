@@ -101,7 +101,5 @@ body.calm #ex .tip, body.calm #bt .tip { animation: tipcalm 300ms ease-out var(-
 #ex.fighting { z-index: 6; } #ex.fighting > :not(.ex-modal) { display: none; }
 
 #exFlash { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-#exFlash.boom { background: #fff3dc; animation: exflash 700ms ease-out; } #exFlash.hurt { background: rgba(210, 20, 30, 0.8); animation: exflash 700ms ease-out; } #exFlash.heal { background: radial-gradient(ellipse at center, transparent 35%, rgba(90, 240, 150, 0.6)); animation: exflash 700ms ease-out; }
+#exFlash.boom { background: #fff3dc; animation: exflash 260ms ease-out; } body.calm #exFlash.boom { background: rgba(255, 243, 220, 0.4); } #exFlash.hurt { background: rgba(210, 20, 30, 0.8); animation: exflash 700ms ease-out; } #exFlash.heal { background: radial-gradient(ellipse at center, transparent 35%, rgba(90, 240, 150, 0.6)); animation: exflash 700ms ease-out; }
 @keyframes exflash { from { opacity: 1; } to { opacity: 0; } }
-#exFlash.smoke { background: radial-gradient(ellipse at 30% 60%, #d5dbf2, transparent 60%), radial-gradient(ellipse at 75% 45%, #aeb7d8, transparent 60%), rgba(120, 128, 165, 0.92); animation: exsmoke 1500ms ease-out; }
-@keyframes exsmoke { 0% { opacity: 0; transform: scale(0.7); } 25% { opacity: 1; } 60% { opacity: 0.85; } 100% { opacity: 0; transform: scale(1.5); } }

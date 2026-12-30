@@ -54,6 +54,8 @@
 .tt-switch i { position: relative; width: 60px; height: 34px; border-radius: 17px; background: #2a3164; transition: background 160ms; } .tt-switch i::after { content: ""; position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: #cfdcff; transition: transform 160ms; }
 .tt-switch.on i { background: #4fae86; } .tt-switch.on i::after { transform: translateX(26px); }
 
+.tt-pick.three { grid-template-columns: repeat(3, 1fr); }
+
 /* The game page: exit stands next to fullscreen. */
 #ex.game .ex-top { padding-right: 122px; } #ex.game .ex-fs { display: flex; gap: 6px; }
 #ex.game.fighting .ex-fs { display: none; }   /* the battle has its own buttons */

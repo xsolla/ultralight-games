@@ -9,8 +9,8 @@ A stage starts only after the author approves the previous one.
 | 2. Monster Lab | Approved (all 10 monsters) |
 | 3. Battle prototype | Approved; balance numbers tuned after Stage 4 |
 | 4. Labyrinth prototype | Approved |
-| 5. Full game | Approved (first set of sounds in place; music is left for later) |
-| 6. Content and balance | In progress: the choice of the next biome is built, waiting for approval |
+| 5. Full game | Approved (first set of sounds in place) |
+| 6. Content and balance | In progress: the choice of the next biome is approved, music is connected, waiting for approval |
 | 7. Polish and release | Not started |
 
 ## Run
@@ -59,9 +59,18 @@ To replace a sound, put another file under the same name. Volumes are in `js/aud
 - `node labs/tests/sound-test.js` checks that every sound has a file, a use in the code and a line in the document.
 - `node labs/tests/make-door-sfx.js` makes the two sounds of an opening door (Windows only).
 - `node labs/tests/door-test.js <folder> [level] [ahead|right|left] [wide] [gpu]` opens a door step by step and takes pictures.
+- `node labs/tests/fx-test.js <folder> [bomb|charge|smoke|run] [ahead|right|left] [biome] [wide] [low] [calm] [soft]` sets off a bomb, a small charge or a smoke bomb (`smoke` goes back, `run` breaks through) step by step, checks that nothing is left of it and takes pictures.
 - `node labs/tests/chest-test.js <folder> [level]` checks the treasure chest and pictures all its color sets, closed and open.
 - `node labs/tests/sound-info.js <file or folder>` measures length, silence at the start and loudness.
 - `node labs/tests/copy-sfx.js` copies the first set from the other games. Files already there stay, unless `again` is added.
+
+## Music
+
+`assets/bgm` has a title track, an exploring and a battle track for each biome, and the treasure track.
+Section 12.1 of the design document says what plays where. Files, volumes and the length of the
+cross-fade are at the top of `js/audio/music.js`. The sound button goes from everything to no music to silence.
+
+- `node labs/tests/music-test.js` checks the files, the cross-fades, the kept place of the exploring music and the treasure in Edge.
 
 ## Cave Lab
 
@@ -188,6 +197,7 @@ left within reach. Slipping past monsters with a smoke bomb never takes the last
 - `js/game.js` — joins the title screen, the labyrinth and the saved progress
 - `js/core/save.js` — progress in the browser's local storage
 - `js/audio/sfx.js` — sound effects and their volumes
+- `js/audio/music.js` — music, cross-fades and volumes
 - `js/core/collection.js` — treasure, copies, Stardust and deck swaps (no three.js)
 - `js/ui/prizeView.js`, `deckView.js`, `css/cards.css` — the treasure screen and the deck editor
 - `js/ui/titleView.js`, `stoneText.js`, `css/title.css` — the title screen and its carved letters
@@ -207,6 +217,7 @@ left within reach. Slipping past monsters with a smoke bomb never takes the last
 - `js/render/ember.js` — lava pool, lava streams, lava veins on the walls, hot glowing stones and sparks for the Ember Depths
 - `js/render/frozen.js` — icicles, snow dust, frozen pool and frozen waterfall for the Frozen Hollows
 - `js/render/screenGlass.js` — the "glass" of the screen: light splashes, camera shake and cracks when an attack hits it
+- `js/render/caveFx.js` — the explosion of a bomb and the cloud of a smoke bomb: fire, smoke, sparks, flying rocks, light. The shock wave and hot air are drawn in `postfx.js`, and only with bloom (not at low quality)
 - `js/monsters/monsterKit.js` — shared monster parts: animation clock, floor shadow and glow, droplets, glowing death particles, rings, registry
 - `js/monsters/caveSlime.js` — the Cave Slime
 - `js/monsters/crystalSpider.js` — the Crystal Spider

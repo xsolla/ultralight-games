@@ -140,7 +140,7 @@
     'title.settings': 'Settings', 'title.quality': 'Graphics quality', 'quality.auto': 'Auto', 'quality.low': 'Low', 'quality.medium': 'Medium', 'quality.high': 'High',
     'title.calm': 'Reduced motion', 'title.calmHint': 'No camera sway or shaking', 'title.reset': 'Reset the game',
     'title.hints': 'Hints', 'title.hintsHint': 'Short tips on level 1, each shown once',
-    'title.sound': 'Sounds', 'title.soundHint': 'Dice, cards, battles and caves',
+    'title.sound': 'Sound', 'sound.on': 'All', 'sound.musicoff': 'No music', 'sound.off': 'Off',
     'title.progress': 'Your progress', 'title.export': 'Save to a file', 'title.import': 'Load from a file', 'title.exported': 'Look for {a} in your downloads', 'title.badFile': 'This file is not a saved game',
     'title.importQ': 'Load this progress?', 'title.importFile': 'In the file: finished levels: {n}, cards: {c}.', 'title.importRun': 'A labyrinth on level {n} is in progress.', 'title.importText': 'It replaces the progress you have now.', 'title.importYes': 'Load', 'title.importNo': 'Cancel',
     'hint.move': 'Press the dark passage to walk into it. Drag sideways to look around.',

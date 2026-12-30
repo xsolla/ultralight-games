@@ -233,6 +233,8 @@ Bomb rules:
 - It works on any other wall, including the walls of the treasure cave.
 - When a bomb is selected, breakable walls show a faint glow, so a bomb cannot be wasted on solid rock.
 
+What the player sees: the bomb flies to the wall with a burning fuse, lies there for a moment and swells. A flash and a shock wave follow, a ball of fire turns into black smoke, rocks and sparks fly into the cave and small stones fall from the ceiling. The smoke clears and shows the new opening with glowing edges. The bomb goes off about 1.2 seconds after the throw. A small charge looks the same but smaller, with blue fire.
+
 ### 4.6 Meeting enemies
 
 Entering a cave with enemies does not start the battle. First comes a **standoff**:
@@ -252,6 +254,10 @@ A **smoke bomb** used before the battle gives a choice:
 - **Break through** into any open passage. Each living enemy rolls one die and deals (die) + 1 damage. Block does not apply, armor does.
 
 The enemies stay in the cave with full health and will be met again on the way back.
+
+What the player sees: a pouch bursts on the floor, and a bright cloud in the colors of the biome grows until it fills the screen. When the player breaks through, the enemies strike blindly into the cloud. Some of the smoke follows into the next cave and drifts apart there.
+
+With the calm screen setting there is no camera shake, no shock wave and a weaker flash.
 
 ---
 
@@ -681,7 +687,7 @@ Monsters are built from simple shapes with strong silhouettes, glowing details a
 | Treasure | Three cards, bonus card, Stardust, one button: Continue |
 | The three ways | The treasure cave with three openings in the back wall, a label with the biome and its monsters under each one (3.7) |
 | Defeat | Level reached, caves visited, enemies defeated, Retry, Menu |
-| Settings | Sounds on or off (also a button on the title screen and in the labyrinth), music, language, graphics quality, reduced motion, hints, save to a file, load from a file, reset progress |
+| Settings | Sound: all, no music or off (also a button on the title screen and in the labyrinth), language, graphics quality, reduced motion, hints, save to a file, load from a file, reset progress |
 
 ### 11.3 Exploration screen, top to bottom
 
@@ -726,15 +732,25 @@ All sounds and music are **MP3 files** stored with the game. Audio starts after 
 
 ### 12.1 Music
 
-| File | Use | Character |
-|---|---|---|
-| `music_menu.mp3` | Menu, collection | Calm, mysterious, loop |
-| `music_crystal.mp3` | Crystal Caves | Soft bells, airy pads, loop |
-| `music_mushroom.mp3` | Mushroom Grottoes | Warm, playful woodwinds, loop |
-| `music_ember.mp3` | Ember Depths | Low drums, tension, loop |
-| `music_frozen.mp3` | Frozen Hollows | Sparse, cold, glassy, loop |
-| `music_battle.mp3` | Regular battle | Rhythmic, energetic, loop |
-| `music_elite.mp3` | Elite battle | Heavier and faster, loop |
+The files are in `assets/bgm`. Which file plays where, and the volumes, are in `js/audio/music.js`.
+
+| Place | File |
+|---|---|
+| Title screen | `Rogue Caves Title Screen.mp3` |
+| Crystal Caves, exploring | `Rogue Caves Crystal Travel.mp3` |
+| Crystal Caves, battle | `Rogue Caves Crystal Fight.mp3` |
+| Mushroom Grottoes, exploring | `Rogue Caves Mushroom Walk.mp3` |
+| Mushroom Grottoes, battle | `Rogue Caves Mushroom Fight.mp3` |
+| Ember Depths, exploring | `Rogue Caves Fire Travel.mp3` |
+| Ember Depths, battle | `Rogue Caves Fire Fight.mp3` |
+| Frozen Hollows, exploring | `Rogue Caves Ice Travel.mp3` |
+| Frozen Hollows, battle | `Rogue Caves Ice Fight.mp3` |
+| The chest is open | `Rogue Caves Treasure Opened.mp3` |
+
+- Tracks change with a short cross-fade (0.8 seconds), and every track repeats when it ends.
+- The exploring music keeps its place during a battle and goes on from there. It starts anew in a new labyrinth.
+- Battle music starts from the beginning when a battle starts, elites included. The standoff keeps the exploring music.
+- The treasure music is the exception: it starts at full volume at once and plays one time. If nothing else has started when it ends, the exploring music of the same caves goes on, also at the three ways.
 
 ### 12.2 Sound effects
 
@@ -790,7 +806,7 @@ Each sound is one file in `assets/sfx`. To replace a sound, put another file the
 | `sting_victory.mp3` | Battle won | game6 weapon_new_level_reached |
 | `sting_defeat.mp3` | Death | game8 you_lost |
 | `chest_open.mp3` | The chest opens | game6 ship_changed |
-| `sting_treasure.mp3` | The gold burst right after it | game8 you_won |
+| `sting_treasure.mp3` | The gold burst right after it, only when the music is off: otherwise the treasure music starts there | game8 you_won |
 | `card_reveal.mp3` | Each treasure card turns over | game8 tiles_echange_places_v3 |
 | `card_legendary.mp3` | Added when that card is legendary | game8 reveal_two_tiles_v2 |
 | `card_take.mp3` | The chosen card joins the collection | game6 bonus_taken_var2 |
@@ -989,7 +1005,7 @@ Battles are replaced by a simple "win or lose" button, so the puzzle is tested o
 ### 14.7 Stage 6: Content and balance
 
 1. All levels and biomes, with the choice of the next biome after each treasure (3.7)
-2. Music and the remaining sounds
+2. Music (done) and the remaining sounds
 3. Balance simulation repeated with the real game code, including gear and items
 4. Playtests with people who have not seen the game
 

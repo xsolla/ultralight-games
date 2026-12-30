@@ -190,9 +190,10 @@ const check = (what, ok, info) => { done++; if (!ok) bad++; console.log(ok ? 'ok
     await tap('[data-do=hints]'); check('hints off', await js('return d.settings.hints === false && !g.hints.on(1)'));
     await tap('[data-do=hints]'); check('hints on: all of them again', await js('return g.hints.on(1) && !g.hints.on(2) && Object.keys(d.hints).length === 0'));
     check('a button taps', (await silent('ui_tap', 'deck_swap', 'ui_error')).length === 0, await silent('ui_tap', 'deck_swap', 'ui_error'));
-    await tap('[data-do=sound]'); check('sounds off', await js('return !RDC.Sfx.on && d.settings.sound === false && $(".tt-fs .sound").getAttribute("aria-pressed") === "false" && Object.values(RDC.Sfx.pool).flat().every(a => a.paused)')); await shot('13-silent');
+    await tap('[data-arg=musicoff]'); check('music off, sounds stay', await js('return RDC.Sfx.on && !RDC.Music.on && d.settings.sound === true && d.settings.music === false && $(".tt-fs .sound").dataset.mode === "musicoff"')); await shot('13-musicoff');
+    await tap('[data-arg=off]'); check('sounds off', await js('return !RDC.Sfx.on && !RDC.Music.on && d.settings.sound === false && $(".tt-fs .sound").dataset.mode === "off" && Object.values(RDC.Sfx.pool).flat().every(a => a.paused)')); await shot('13-silent');
     await tap('.tt-x'); await load(); check('and it is remembered', await js('return !RDC.Sfx.on')); await shot('13-silent-title');
-    await tap('.tt-fs .sound'); check('the button brings them back', await js('return RDC.Sfx.on && d.settings.sound === true')); await tap('.tt-gear');
+    await tap('.tt-fs .sound'); check('the button brings them back', await js('return RDC.Sfx.on && RDC.Music.on && d.settings.sound === true && d.settings.music === true')); await tap('.tt-gear');
     // The file with the progress.
     const files = path.join(profile, 'files'); fs.mkdirSync(files);
     await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: files });

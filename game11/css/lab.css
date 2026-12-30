@@ -78,6 +78,7 @@ html, body {
   transition: background 120ms ease, border-color 120ms ease;
 }
 .hud-btn:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(150, 180, 220, 0.55); }
+.hud-btn[data-mode=on] { color: #e6eef8; }
 .hud-btn[hidden] { display: none; }
 .hud-btn svg { width: 30px; height: 30px; flex: none; display: block; }
 

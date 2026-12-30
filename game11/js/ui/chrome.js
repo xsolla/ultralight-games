@@ -61,27 +61,29 @@
     return b;
   }
 
-  // The speaker. All of these buttons show the same state; onToggle(on) stores it.
+  // Sound: on, then without music, then off. All of these buttons show the same state; onToggle(mode) stores the next one.
   const SPEAKER = SVG_OPEN.replace('1.8', '1.6') + '<path fill="currentColor" d="M8.2 13H11L14.6 10.2V19.8L11 17H8.2Z"/>';
+  const NOTE = SVG_OPEN.replace('1.8', '1.6') + '<ellipse cx="11.56" cy="19" rx="2.4" ry="1.76" transform="rotate(-22.918 11.56 19)" fill="currentColor" stroke="none"/><path d="M13.8 19V10.2L17.8 11.8M7.8 22.2L22.2 7.8"/></svg>';
+  const NEXT = { on: 'musicoff', musicoff: 'off', off: 'on' }, LABEL = { on: 'Sound: music and effects', musicoff: 'Sound: effects only', off: 'Sound: off' };
+  const soundMode = () => (!RDC.Sfx.on ? 'off' : RDC.Music && !RDC.Music.on ? 'musicoff' : 'on');
   const speakers = [];
   function soundButton(parent, onToggle) {
     const b = document.createElement('button');
     b.className = 'hud-btn sound';
     b.type = 'button';
-    b.setAttribute('aria-label', 'Sound');
-    b.addEventListener('click', (e) => { e.stopPropagation(); onToggle(!RDC.Sfx.on); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); onToggle(NEXT[soundMode()]); });
     speakers.push(b);
     parent.appendChild(b);
     syncSound();
     return b;
   }
   function syncSound() {
-    const on = RDC.Sfx.on;
+    const mode = soundMode();
     for (const b of speakers) {
-      b.innerHTML = SPEAKER + (on ? '<path d="M17.97 12.17A4.4 4.4 0 0 1 17.97 17.83M20.41 10.1A7.6 7.6 0 0 1 20.41 19.9"/>' : '<path d="M16.6 11L22.2 19M22.2 11L16.6 19"/>') + '</svg>';
-      b.setAttribute('aria-pressed', on);
+      b.innerHTML = mode === 'musicoff' ? NOTE : SPEAKER + (mode === 'on' ? '<path d="M17.97 12.17A4.4 4.4 0 0 1 17.97 17.83M20.41 10.1A7.6 7.6 0 0 1 20.41 19.9"/>' : '<path d="M16.6 11L22.2 19M22.2 11L16.6 19"/>') + '</svg>';
+      b.dataset.mode = mode; b.setAttribute('aria-label', LABEL[mode]);
     }
   }
 
-  RDC.Chrome = { fullscreenButton, exitButton, soundButton, syncSound, isFullscreen, toggleFullscreen };
+  RDC.Chrome = { fullscreenButton, exitButton, soundButton, soundMode, syncSound, isFullscreen, toggleFullscreen };
 })(typeof window !== 'undefined' ? window : globalThis);

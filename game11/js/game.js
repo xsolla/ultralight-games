@@ -13,6 +13,8 @@
     onNew: home, onNext: home, onMenu: home,
     onAgain: () => begin(game.e.s.lab.level),
     wake: () => save.d.hp,
+    onFight: (on) => { const b = game.e.s.lab.biome; if (on) RDC.Music.fight(b); else RDC.Music.travel(b); },
+    onChest: () => RDC.Music.treasure(),
     onChange: (e) => {
       const d = save.d, s = e.s;
       if (!s.over) d.run = { state: s, deck: game.last.deck };
@@ -36,7 +38,7 @@
   const chrome = document.createElement('div');
   chrome.className = 'ex-fs';
   game.ui.append(chrome);
-  const sound = (on) => { save.d.settings.sound = on; save.write(); settings(); };
+  const sound = (mode) => { Object.assign(save.d.settings, { sound: mode !== 'off', music: mode === 'on' }); save.write(); settings(); };
   RDC.Chrome.soundButton(chrome, sound);
   RDC.Chrome.exitButton(chrome, () => game.askLeave());
   RDC.Chrome.fullscreenButton(chrome, layout);
@@ -54,13 +56,15 @@
   function enter(o) {
     game.ui.hidden = false;
     game.start(o);
+    RDC.Music.travel(game.e.s.lab.biome);
     title.hide();
     fade.style.opacity = '1'; fadeIn = 0.45;
   }
-  function home() { game.leave(); game.ui.hidden = true; fade.style.opacity = '1'; fadeIn = 0.45; title.show(); fork.hide(); }
+  function home() { game.leave(); game.ui.hidden = true; fade.style.opacity = '1'; fadeIn = 0.45; title.show(); fork.hide(); RDC.Music.title(); }
   // The title screen, or what was left open when the page was closed: the treasure and the choice of the way.
   function open() {
     const d = save.d;
+    if (d.fork) RDC.Music.travel(d.fork.biome); else RDC.Music.title();
     if (d.fork) { fork.prepare(); fork.show(); if (d.prize) prize.show(); else fork.go(); return; }
     title.show();
     if (d.prize) { title.ui.hidden = title.corner.hidden = true; prize.show(); }
@@ -73,7 +77,7 @@
     const s = save.d.settings, calm = s.calm === null ? matchMedia('(prefers-reduced-motion: reduce)').matches : s.calm;
     cr.calm = game.glass.calm = calm;
     document.body.classList.toggle('calm', calm);
-    RDC.Sfx.set(s.sound !== false); RDC.Chrome.syncSound();
+    RDC.Sfx.set(s.sound !== false); RDC.Music.set(s.sound !== false && s.music !== false); RDC.Chrome.syncSound();
     cr.setQuality(params.get('quality') || (auto() ? (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high') : s.quality));
     layout();
   }

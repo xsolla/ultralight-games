@@ -11,6 +11,7 @@
  * The game also passes onChange(e) after every change, onAgain(), onMenu(), onWon() for the treasure and wake(), the health after
  * a defeat or giving up; the lab page does without.
  * The rules change health at once; the bar on the screen follows as red particles reach it (this.owe is the difference).
+ * onFight(on) when a battle starts or ends, and onChest() when the chest is open, are for the music; onChest returns true if music plays.
  * hints is an RDC.Hints for level 1, also only in the game.
  * A "slot" is a side of the cave as you entered it: 0 forward, 1 right, 2 back, 3 left. */
 (function (root) {
@@ -84,6 +85,7 @@
       this.o = o; this.frame = o.frame; this.cr = o.cr;
       this.flight = new RDC.Flight(this.cr, o.fade);
       this.glass = new RDC.ScreenGlass(this.cr);
+      this.fx = new RDC.CaveFx(this.cr, this.glass);
       this.blood = new RDC.Blood(this.frame); this.owe = 0; this.hpRun = 0;
       this.views = new Map(); this.waits = []; this.tweens = []; this.monsters = [];
       this.flash = el('div'); this.flash.id = 'exFlash';
@@ -115,7 +117,7 @@
       this.waits = []; this.tweens = []; this.lock = false; this.queued = null; this.open = null; this.aim = null; this.map = false;
       this.flight.active = null; this.cr.idle = true; this.o.fade.style.opacity = '0';
       this.settleHp();
-      this.clearCave();
+      this.clearCave(); this.fx.clear();
       this.cr.setView(null);
       for (const v of this.views.values()) v.dispose();
       this.views.clear();
@@ -144,7 +146,7 @@
       this.waits = []; this.tweens = []; this.toBuild = null;
       this.flight.active = null; this.cr.idle = true;
       this.settleHp();
-      this.clearCave(); this.closeModal(); this.glass.clear(); this.toastEl.classList.remove('show');
+      this.clearCave(); this.fx.clear(); this.closeModal(); this.glass.clear(); this.toastEl.classList.remove('show');
       this.cr.setView(null);
       for (const v of this.views.values()) v.dispose();
       this.views.clear();
@@ -253,7 +255,7 @@
       this.toBuild = this.near().filter(([id, d]) => !this.views.has(this.plan(id, d).key)); this.pause = 0.3;
     }
     prebuild(dt) {
-      if (!this.toBuild || !this.toBuild.length || this.flight.busy || this.tweens.length || (this.pause -= dt) > 0) return;
+      if (!this.toBuild || !this.toBuild.length || this.flight.busy || this.fx.busy || this.tweens.length || (this.pause -= dt) > 0) return;
       const [id, d] = this.toBuild.shift();
       this.cr.warm(this.getView(id, d));
       this.pause = 0.12;
@@ -302,6 +304,14 @@
       this.settle(); this.draw();
     }
 
+    // The same in the middle of an explosion: the player keeps standing where he is.
+    swapWall() {
+      const p = Object.assign({}, this.cr.pose), yaw = this.cr.targetYaw, f = this.facing, step = this.step;
+      this.enter(this.getView());
+      Object.assign(this.cr.pose, p); this.cr.targetYaw = yaw; this.facing = f; this.step = step;
+      this.settle(); this.draw();
+    }
+
     // --- Time ---
 
     wait(sec) { return new Promise(r => this.waits.push({ t: sec, r })); }
@@ -316,6 +326,7 @@
       for (const w of this.tweens.slice()) { w.t += dt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { this.tweens.splice(this.tweens.indexOf(w), 1); w.r(); } }
       if (this.toastLeft > 0 && (this.toastLeft -= dt) <= 0) this.toastEl.classList.remove('show');
       this.ambience(dt);
+      this.fx.update(dt);
       if (this.fighting) { this.battle.update(dt); return; }
       this.flight.update(dt);
       this.prebuild(dt);
@@ -349,7 +360,7 @@
       const e = this.e;
       RDC.sfx('cave_whoosh', first ? 1 : 0.6);
       this.flight.start({ slot, revisit: !first, toView: this.getView(), short: e.enemy ? BACK : 0,
-        onSwap: (v) => { this.swapped = true; this.enter(v); },
+        onSwap: (v) => { this.swapped = true; this.enter(v); this.fx.arrive(); },
         onDone: () => {
           this.facing = 0; this.settle(); this.draw();
           RDC.sfx('step_stone'); this.listen();
@@ -418,28 +429,36 @@
       if (this.lock) return;
       let r;
       await this.busy(async () => {
-        this.aim = null; this.draw();
-        this.burst('smoke');
-        RDC.sfx('smoke');
-        if (!back) for (const m of this.monsters) m.play('attack');
-        await this.wait(back ? 0.4 : 0.7);
+        this.aim = null; this.face(0);
+        const icon = this.slotsEl.children[item].querySelector('svg'); if (icon) icon.remove();   // it has left the hand
+        this.fx.smoke({ pop: () => RDC.sfx('smoke') });
+        await this.wait(RDC.CaveFx.POP + 0.45);
+        // The monsters strike blindly into the cloud.
+        if (!back) { for (const m of this.monsters) m.play('attack'); await this.wait(0.55); }
         r = this.e.smoke(item, dir);
-        if (r.hurt) { this.burst('hurt'); this.glass.kick(1); RDC.sfx('player_hurt'); this.lose(r.hurt); }
+        if (r.hurt) { this.burst('hurt'); this.glass.kick(1); RDC.sfx('player_hurt'); this.lose(r.hurt); await this.wait(0.3); }
+        else await this.wait(0.3);
       });
       this.toast(t(r.back ? 'explore.retreated' : 'explore.slipped', { n: r.hurt }), 2.6);
       this.fly(slot, r.first);
     }
     blast(dir) {
-      const slot = this.aim.slot;
+      const slot = this.aim.slot, side = this.slotOf(dir), small = this.e.s.slots[slot].t === 'charge';
       this.busy(async () => {
-        this.aim = null; this.face(this.slotOf(dir)); this.dress();
-        await this.wait(0.55);
+        this.aim = null; this.face(side); this.dress();
+        // Stand where the whole explosion is in view.
+        const was = this.cr.view, cam = was.shape.cam, p = this.fx.wall(side).p, dx = p.x - cam.x, dz = p.z - cam.z, far = Math.hypot(dx, dz), go = Math.max(-0.8, Math.min(1.6, far - 4.8));
+        if (!this.cr.calm) this.step = { x: dx / far * go, z: dz / far * go };
+        await this.wait(0.6);
         const r = this.e.bomb(slot, dir);
-        RDC.sfx('bomb');
-        this.flash.className = ''; void this.flash.offsetWidth; this.flash.className = 'boom';
-        this.glass.kick(1.6);
-        this.rebuild();
-        await this.wait(0.5);
+        // Build the cave with the hole now, while nothing moves: at the explosion there is no time for it.
+        const next = this.getView();
+        this.cr.warm(next); this.cr.setView(next); this.cr.setView(was);
+        if (was.ctx.states) was.ctx.states.bombGlow = true;   // light in the cracks while the fuse burns
+        this.fx.bomb({ slot: side, small, boom: () => { RDC.sfx('bomb'); this.burst('boom'); this.swapWall(); } });
+        this.draw();
+        await this.wait(RDC.CaveFx.BOOM + 1.5);
+        this.step = null;
         if (r.charge !== null) this.toast(t('explore.charge'), 4.5);
       });
     }
@@ -473,9 +492,11 @@
         this.frame.style.cursor = '';
         this.layer.group.visible = false;
         this.draw();
+        if (this.o.onFight) this.o.onFight(true);
         const r = await new Promise(done => this.battle.start({ seed: RDC.randomSeed(), enemy: en.id, count: en.count, level: s.lab.level,
           deck: this.last.deck, gear: { weapon: s.weapon, armor: s.armor }, hp: s.hp, scene: { view: this.cr.view, monsters: this.monsters }, onEnd: done }));
         this.fighting = false; this.facing = 0;
+        if (this.o.onFight) this.o.onFight(false);
         const was = s.hp;
         e.fight(r.won, was - r.hp);
         if (!r.won) { this.finish(false); return; }
@@ -506,7 +527,7 @@
         RDC.sfx('chest_open');
         await this.tween(0.8, k => layer.openChest(k * k * (3 - 2 * k)));
         this.burst('gold');
-        RDC.sfx('sting_treasure');
+        if (!(this.o.onChest && this.o.onChest())) RDC.sfx('sting_treasure');
         await this.wait(0.35);
       }).then(() => { if (this.e === e) this.finish(true, !left); });
     }

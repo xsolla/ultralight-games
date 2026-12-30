@@ -160,7 +160,7 @@
       else if (what === 'settings') this.settings();
       else if (what === 'quality') { this.save.d.settings.quality = arg; this.changed(); }
       else if (what === 'calm') { this.save.d.settings.calm = !this.cr.calm; this.changed(); }
-      else if (what === 'sound') { this.save.d.settings.sound = !RDC.Sfx.on; this.changed(); }
+      else if (what === 'sound') { this.o.onSound(arg); this.settings(); }
       else if (what === 'hints') { const s = this.save.d.settings; s.hints = !s.hints; if (s.hints) this.save.d.hints = {}; this.changed(); }
       else if (what === 'export') this.keep();
       else if (what === 'import') this.file.click();
@@ -248,7 +248,8 @@
       }
       const q = this.save.d.settings.quality, flip = (what, on) => '<button type="button" class="tt-switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + !!on + '" data-do="' + what + '"><span><b>' + t('title.' + what) + '</b>' + t('title.' + what + 'Hint') + '</span><i></i></button>';
       this.open(t('title.settings'), '<h3>' + t('title.quality') + '</h3><div class="tt-pick">' + ['auto', 'low', 'medium', 'high'].map(k => '<button type="button" data-do="quality" data-arg="' + k + '" class="' + (k === q ? 'on' : '') + '" aria-pressed="' + (k === q) + '">' + t('quality.' + k) + '</button>').join('') + '</div>' +
-        flip('sound', RDC.Sfx.on) + flip('calm', this.cr.calm) + flip('hints', this.save.d.settings.hints) +
+        '<h3>' + t('title.sound') + '</h3><div class="tt-pick three">' + ['on', 'musicoff', 'off'].map(k => { const on = k === RDC.Chrome.soundMode(); return '<button type="button" data-do="sound" data-arg="' + k + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + t('sound.' + k) + '</button>'; }).join('') + '</div>' +
+        flip('calm', this.cr.calm) + flip('hints', this.save.d.settings.hints) +
         '<h3>' + t('title.progress') + '</h3><div class="tt-two tt-file"><button type="button" class="tt-go alt" data-do="export">' + t('title.export') + '</button><button type="button" class="tt-go alt" data-do="import">' + t('title.import') + '</button></div>' +
         (note ? '<p class="tt-note' + (bad ? ' bad' : '') + '" role="status">' + note + '</p>' : '') +
         '<button type="button" class="tt-go bad" data-do="reset">' + t('title.reset') + '</button>');

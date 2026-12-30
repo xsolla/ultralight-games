@@ -1,7 +1,7 @@
 /* Rogue Dice Caves — the player's progress in the browser's local storage (GDD 13.4). No three.js.
  *
  *   const save = new RDC.Save();      save.d is plain data; change it, then save.write()
- *   save.d = { v, played, done, hp, rest, biome, fork, run, deck, hints, settings: { quality, calm, hints, sound } }
+ *   save.d = { v, played, done, hp, rest, biome, fork, run, deck, hints, settings: { quality, calm, hints, sound, music } }
  *     played  the player entered a labyrinth at least once
  *     done    the highest level finished, 0 for none
  *     hp      the health the hero enters the next labyrinth with, or entered the unfinished one with
@@ -21,7 +21,7 @@
   'use strict';
   const RDC = root.RDC || (root.RDC = {});
   const KEY = 'rogue-dice-caves', VERSION = 1;
-  const fresh = () => ({ v: VERSION, played: false, done: 0, hp: 100, rest: false, biome: null, fork: null, run: null, deck: RDC.STARTER_DECK.slice(), cards: RDC.Collection.starter(), dust: 0, news: [], prize: null, rare1: false, hints: {}, settings: { quality: 'auto', calm: null, hints: true, sound: true } });
+  const fresh = () => ({ v: VERSION, played: false, done: 0, hp: 100, rest: false, biome: null, fork: null, run: null, deck: RDC.STARTER_DECK.slice(), cards: RDC.Collection.starter(), dust: 0, news: [], prize: null, rare1: false, hints: {}, settings: { quality: 'auto', calm: null, hints: true, sound: true, music: true } });
   const plain = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   const goodDeck = (deck) => Array.isArray(deck) && deck.every(id => RDC.CARDS[id]) && !RDC.deckProblem(deck);
 
