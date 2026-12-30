@@ -530,6 +530,25 @@ The damage bonus applies to every trigger of an attack Base. It does not apply t
 
 Rerolls from a weapon and an armor are separate, and both can be used in one round.
 
+### 7.3 How gear looks
+
+Every piece has a model of its own, so the player knows it by its shape. It floats and turns slowly over the floor, and the color of its rarity shines behind it. The surfaces look like real steel, leather, wood, cloth and chain mail, with wear, seams and rivets.
+
+| Name | Look |
+|---|---|
+| Dagger | A plain steel blade with traces of rust, an iron cross, a leather grip |
+| Miner's Pick | A forged head with one point and one chisel edge on a wooden haft |
+| Weighted Hammer | A heavy eight-sided head bound in gold, with an orange stone |
+| Dagger of Luck | A wavy blue blade, a four-leaf clover for a guard, a die for a pommel |
+| Lemurian Dagger | A broad golden blade with turquoise stones, wings for a guard |
+| Dragonglass Blade | Chipped violet glass with light in its veins, held by dark claws |
+| Leather Vest | Brown leather with lacing, seams, a belt and shoulder caps |
+| Crystal Mail | Chain mail with ice crystals on the chest and shoulders |
+| Gambler's Coat | A long red coat with gold edges, a neckcloth and cards in the pocket |
+| Cloak of Chance | A green hooded cloak with a gold hem, closed with a golden die |
+| Lemurian Cuirass | A golden breastplate shaped like a hero's body, with turquoise stones |
+| Mantle of the Deep | A dark blue mantle with glowing dots, fish scales and a collar of fins |
+
 ---
 
 ## 8. Enemies

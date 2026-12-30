@@ -131,7 +131,10 @@
 
     // Compile a view's shaders ahead of time (used while prebuilding neighbours).
     warm(view) {
-      try { this.renderer.compile(view.group, this.camera, this.scene); } catch (e) { /* not fatal */ }
+      // three.js makes other shaders for the screen than for the bloom's picture: compile for the one that will be drawn into.
+      const r = this.renderer, was = r.getRenderTarget(), T = QUALITY[this.quality].bloom && this.bloom.targets;
+      try { r.setRenderTarget(T ? T.scene : null); r.compile(view.group, this.camera, this.scene); } catch (e) { /* not fatal */ }
+      r.setRenderTarget(was);
     }
 
     applyPose() {

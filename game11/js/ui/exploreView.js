@@ -253,12 +253,17 @@
       const old = [...this.views.values()].filter(v => v !== this.cr.view && !keep.has(v.key));
       for (const v of old.slice(0, Math.max(0, old.length - 3))) { this.views.delete(v.key); v.dispose(); }
       this.toBuild = this.near().filter(([id, d]) => !this.views.has(this.plan(id, d).key)); this.pause = 0.3;
+      // Then the gear that lies in this labyrinth, nearest first: a model and its shaders take a moment to make.
+      const at = this.e.cave(), far = c => Math.abs(c.x - at.x) + Math.abs(c.y - at.y);
+      this.toForge = this.e.s.lab.caves.filter(c => c.things.some(t => t.t === 'gear')).sort((a, b) => far(a) - far(b)).flatMap(c => c.things.filter(t => t.t === 'gear').map(t => t.id));
     }
     prebuild(dt) {
-      if (!this.toBuild || !this.toBuild.length || this.flight.busy || this.fx.busy || this.tweens.length || (this.pause -= dt) > 0) return;
-      const [id, d] = this.toBuild.shift();
-      this.cr.warm(this.getView(id, d));
-      this.pause = 0.12;
+      if (!this.toBuild || this.flight.busy || this.fx.busy || this.tweens.length || (this.pause -= dt) > 0) return;
+      if (this.toBuild.length) {
+        const [id, d] = this.toBuild.shift();
+        this.cr.warm(this.getView(id, d));
+        this.pause = 0.12;
+      } else if (RDC.GearModels.warm(this.toForge, this.cr)) this.pause = 0.12;
     }
 
     enter(v) {

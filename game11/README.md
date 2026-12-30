@@ -61,6 +61,7 @@ To replace a sound, put another file under the same name. Volumes are in `js/aud
 - `node labs/tests/door-test.js <folder> [level] [ahead|right|left] [wide] [gpu]` opens a door step by step and takes pictures.
 - `node labs/tests/fx-test.js <folder> [bomb|charge|smoke|run] [ahead|right|left] [biome] [wide] [low] [calm] [soft]` sets off a bomb, a small charge or a smoke bomb (`smoke` goes back, `run` breaks through) step by step, checks that nothing is left of it and takes pictures.
 - `node labs/tests/chest-test.js <folder> [level]` checks the treasure chest and pictures all its color sets, closed and open.
+- `node labs/tests/gear-test.js <folder> [biome] [low] [id]` pictures all weapons and armor: on the floor as the player sees them, and from near on every side. With an id it shows that one large.
 - `node labs/tests/sound-info.js <file or folder>` measures length, silence at the start and loudness.
 - `node labs/tests/copy-sfx.js` copies the first set from the other games. Files already there stay, unless `again` is added.
 
@@ -228,6 +229,7 @@ left within reach. Slipping past monsters with a smoke bomb never takes the last
 - `js/ui/cardFace.js`, `battleView.js`, `css/battle.css` — cards, icons and the battle screen
 - `js/labyrinth/generator.js`, `explore.js` — labyrinths and the rules of exploring them (no three.js)
 - `js/render/caveThings.js` — items, chest, eyes and glowing walls as a layer over a finished cave
+- `js/render/gearModels.js` — the models of all weapons and armor, and their surfaces: steel, gold, leather, wood, cloth, chain mail, scales, glass
 - `js/ui/exploreView.js`, `css/explore.css` — the exploration screen and the map
 - `labs/` — lab pages; `labs/tests/` — Node shape test, headless Edge screenshot script (`shot.js`) and a contact sheet of several monster moments (`sheet.js`)
 - `labs/decks.js` — ready decks for the battle and labyrinth pages
