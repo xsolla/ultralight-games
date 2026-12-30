@@ -85,6 +85,7 @@
     'enemy.slime': 'Cave Slime', 'enemy.spider': 'Crystal Spider', 'enemy.golem': 'Stone Golem', 'enemy.puff': 'Spore Puff',
     'enemy.shaman': 'Mushroom Shaman', 'enemy.bat': 'Ember Bat', 'enemy.hound': 'Magma Hound', 'enemy.wisp': 'Frost Wisp',
     'enemy.crab': 'Ice Crab', 'enemy.spirit': 'Deep Spirit',
+    'enemy.lizard': 'Crystal Lizard', 'enemy.witch': 'Pale Witch', 'enemy.cobra': 'Lava Cobra', 'enemy.gremlin': 'Snow Gremlin',
     'type.attack': 'Attack Base', 'type.defense': 'Defense Base', 'type.modifier': 'Modifier',
     'rarity.common': 'Common', 'rarity.uncommon': 'Uncommon', 'rarity.rare': 'Rare', 'rarity.legendary': 'Legendary',
     'battle.youFirst': 'You go first', 'battle.enemyFirst': 'The enemy goes first',

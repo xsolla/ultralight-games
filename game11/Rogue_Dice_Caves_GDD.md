@@ -89,7 +89,7 @@ Level 1 does not use the general generator. It is always the same short story; o
 
 1. The entrance. A locked door is on the left or on the right of the way on.
 2. One monster. It guards the key and a healing potion.
-3. Two monsters of the other kind.
+3. Two monsters of another kind.
 4. The treasure.
 5. Behind the locked door by the entrance: armor, Common (70%) or Uncommon (30%). This cave may be skipped.
 
@@ -561,12 +561,16 @@ Enemies use the same 60 cards as the player, so no separate card set is needed. 
 |---|---|---|---|---|---|
 | Cave Slime | Crystal Caves | Light | 1.3 | 1–3 | Slow, long battles, teaches the rules |
 | Crystal Spider | Crystal Caves | Heavy | 1.05 | 1–2 | Aggressive, likes even dice and pairs |
+| Crystal Lizard | Crystal Caves | Heavy | 0.95 | 1–2 | Breaks Block, then hides behind its own |
 | Spore Puff | Mushroom Grottoes | Light | 1.25 | 1–3 | Makes good use of low dice |
 | Mushroom Shaman | Mushroom Grottoes | Heavy | 1.15 | 1–2 | Improves its own dice |
+| Pale Witch | Mushroom Grottoes | Heavy | 1.2 | 1–2 | Dangerous with low dice, long battles |
 | Ember Bat | Ember Depths | Light | 0.85 | 1–3 | Fragile, hits often |
 | Magma Hound | Ember Depths | Heavy | 0.95 | 1–2 | Heavy single hits, breaks Block |
+| Lava Cobra | Ember Depths | Heavy | 0.76 | 1–2 | Bites twice, short and dangerous battles |
 | Frost Wisp | Frozen Hollows | Light | 0.75 | 1–3 | Fragile, repeats its strikes |
 | Ice Crab | Frozen Hollows | Heavy | 0.85 | 1–2 | Blocks while attacking |
+| Snow Gremlin | Frozen Hollows | Light | 1.35 | 1–3 | Many small hits besides the strike |
 
 Every monster can be met on every level from 2 on, so its health depends on the level:
 
@@ -594,12 +598,16 @@ Elites guard keys and always fight alone. They start the battle as soon as the p
 |---|---|---|
 | Cave Slime | A02, A04, D01, D04 | M05, M05, M13, M14, M01, M06, M08, M09 |
 | Crystal Spider | A01, A02, A03, D04 | M01, M02, M06, M06, M07, M10, M11, M12 |
+| Crystal Lizard | A05, A01, D06, D04 | M28, M05, M05, M11, M09, M06, M02, M12 |
 | Spore Puff | A02, A02, D02, D04 | M05, M13, M13, M14, M14, M08, M24, M09 |
 | Mushroom Shaman | A04, A05, D01, D05 | M16, M15, M02, M20, M05, M27, M07, M01 |
+| Pale Witch | A04, A02, D05, D04 | M24, M26, M13, M14, M09, M20, M01, M08 |
 | Ember Bat | A01, A02, A07, D04 | M11, M12, M22, M10, M06, M02, M07, M14 |
 | Magma Hound | A03, A05, A04, D02 | M18, M02, M15, M20, M06, M12, M01, M28 |
+| Lava Cobra | A07, A03, A05, D02 | M11, M10, M01, M15, M05, M06, M02, M22 |
 | Frost Wisp | A01, A07, D07, D04 | M17, M22, M26, M09, M05, M08, M13, M12 |
 | Ice Crab | A04, A05, A03, D06 | M20, M05, M05, M18, M16, M25, M02, M28 |
+| Snow Gremlin | A01, A02, D04, D06 | M06, M06, M14, M07, M05, M12, M09, M13 |
 | Stone Golem | A03, A04, D05, D02 | M01, M02, M20, M05, M18, M11, M16, M13 |
 | Deep Spirit | A05, A04, D07, D08 | M17, M05, M24, M28, M20, M27, M02, M22 |
 
@@ -607,31 +615,31 @@ Elites guard keys and always fight alone. They start the battle as soon as the p
 
 ## 9. Balance Targets
 
-These numbers come from `labs/tests/balance-sim.js`, last measured when the choice of the biome was added: 150 whole labyrinths per level in random biomes, with full health at the start, the real rules, gear, potions and smoke bombs, and both sides played by the enemy AI. They are a starting point for playtesting, not final balance.
+These numbers come from `labs/tests/balance-sim.js`, last measured when the third regular monster of each biome was added: 150 whole labyrinths per level in random biomes, with full health at the start, the real rules, gear, potions and smoke bombs, and both sides played by the enemy AI. They are a starting point for playtesting, not final balance.
 
 | Level | First target | Win rate, growing deck | Win rate, starter deck only | Rounds per battle, growing deck |
 |---|---|---|---|---|
 | 1 | 100% | 100% | 100% | 1.9 |
-| 5 | 98% | 99% | 99% | 2.8 |
-| 7 | 94% | 99% | 74% | 3.0 |
-| 10 | 97% | 98% | 19% | 2.4 |
-| 12 | 77% | 94% | 5% | 2.7 |
+| 5 | 98% | 99% | 97% | 2.9 |
+| 7 | 94% | 100% | 71% | 3.2 |
+| 10 | 97% | 99% | 19% | 2.5 |
+| 12 | 77% | 89% | 4% | 2.8 |
 | 15 | 76% | 97% | 1% | 2.5 |
 | 20 | 63% | 91% | 0% | 2.7 |
-| 25 | – | 76% | 0% | 3.2 |
+| 25 | – | 77% | 0% | 3.2 |
 
 The same level in different biomes (growing deck):
 
 | Level | Crystal | Mushroom | Ember | Frozen |
 |---|---|---|---|---|
-| 8 | 99% | 97% | 99% | 95% |
-| 13 | 97% | 97% | 95% | 93% |
-| 18 | 91% | 91% | 89% | 87% |
-| 25 | 77% | 82% | 71% | 69% |
+| 8 | 97% | 97% | 98% | 96% |
+| 13 | 97% | 97% | 96% | 97% |
+| 18 | 88% | 93% | 88% | 89% |
+| 25 | 78% | 83% | 70% | 81% |
 
 With health carried from level to level (100 heroes playing levels 1–20 in a row), every level is won at the first try in 85–100% of cases, and nobody gets stuck.
 
-The game is easier than the first targets: levels 12–20 are won 17–28% more often than planned. The numbers are tuned again at the end of Stage 6.
+The game is easier than the first targets: levels 12–20 are won 12–28% more often than planned. The numbers are tuned again at the end of Stage 6.
 
 Simplifications to keep in mind:
 
@@ -739,6 +747,14 @@ Battle controls:
 - The expected result updates live while dice are being placed.
 - Animations can be sped up with a tap.
 
+How the cards of a strike are used, for the player and the enemy alike, right before the first thing that side's cards do (Block or damage):
+
+1. **They shine.** The three cards light up from left to right, 0.6 s.
+2. **The wind takes them.** One after another they lift off and fly along a spiral of streaming air into the center of the screen, smaller and smaller, and disappear there with a soft flare. The player's wind turns clockwise and is golden, the enemy's turns the other way and is reddish. The cards are gone 1.9 s after the start.
+3. **Their effects happen.** The line with the totals stays, so the numbers can still be read.
+
+A side with Block uses its cards in the Block phase, because that is when they first act. A side that falls before its cards act never uses them. With reduced motion the cards shine and fade where they lie, 1.1 s.
+
 ### 11.5 Teaching the player
 
 Level 1 introduces rules through short hints, each shown once: movement, map, first battle, dice placement, block, gear, key and door. There is no separate tutorial. Hints can be switched off in the settings. A hint appears about a second after the rest of the interface, with a short jump and glow, so that the player notices it. The map hint stands beside the small map and points at it.
@@ -798,10 +814,12 @@ Each sound is one file in `assets/sfx`. To replace a sound, put another file the
 | `bomb.mp3` | A bomb breaks a wall; quietly, the wall behind the chest falls | game2 fight_explosion |
 | **Doors** | | |
 | `door_locked.mp3` | Pressing a door without its key | game2 gate_negative |
-| `door_unlock.mp3` | The key goes into the lock and turns | Made by labs/tests/make-door-sfx.js |
-| `door_open.mp3` | The stone leaves grind open and stop with a thud; 1.6 s from the start to the thud. Also when the wall behind the chest starts to fall | Made by labs/tests/make-door-sfx.js |
+| `door_unlock.mp3` | The key goes into the lock and turns | Made by labs/tests/make-sfx.js |
+| `door_open.mp3` | The stone leaves grind open and stop with a thud; 1.6 s from the start to the thud. Also when the wall behind the chest starts to fall | Made by labs/tests/make-sfx.js |
 | **Cards** | | |
 | `card_place.mp3` | A card is played; quieter for the enemy | game4 order_change |
+| `card_shine.mp3` | The three cards of a strike light up; quieter for the enemy | Made by labs/tests/make-sfx.js |
+| `card_wind.mp3` | The wind carries them to the center of the screen; it swallows them 1.45 s after the start | Made by labs/tests/make-sfx.js |
 | `card_trigger.mp3` | The strike flies at a monster | game6 weapon_plasma |
 | `deck_return.mp3` | The played cards come back to the deck | game3 token_clone |
 | `deck_swap.mp3` | Two cards are swapped in My Deck | game8 tiles_echange_places_v2 |
@@ -920,7 +938,7 @@ Rules for every stage:
 | Stage | Result | Approved when |
 |---|---|---|
 | 1. Cave Lab | Beautiful generated caves | Any random cave looks good |
-| 2. Monster Lab | 10 finished monsters | Each monster is approved separately |
+| 2. Monster Lab | 14 finished monsters | Each monster is approved separately |
 | 3. Battle prototype | Playable battle | Battles are fun and clear |
 | 4. Labyrinth prototype | Playable exploration | The puzzle works from entrance to treasure |
 | 5. Full game | All systems together | Levels 1–5 can be played from start to finish |
@@ -972,6 +990,12 @@ A separate page that shows monsters inside approved caves.
 | 8 | Frost Wisp | Ghostly body made of light and ice |
 | 9 | Ice Crab | Shell, claws, side movement |
 | 10 | Deep Spirit | The most impressive monster, second elite |
+| 11 | Crystal Lizard | One smooth body with a sail of crystals that it also throws |
+| 12 | Pale Witch | Three death caps that move like dancers; throws slices of her own caps |
+| 13 | Lava Cobra | Coils and a dancing neck in one body, a bite across the whole distance |
+| 14 | Snow Gremlin | Real-looking fur, a face that is cute and creepy at once |
+
+Monsters 11–14 were added after the full game was built: one more regular monster for each biome, made together at the author's request.
 
 **Steps for each monster:** silhouette, then shape and materials, then idle movement, then the other animations, then effects and sounds.
 
@@ -987,7 +1011,7 @@ A separate page that shows monsters inside approved caves.
 - [ ] Its glowing eyes are readable in a dark passage
 - [ ] Performance targets are met with a full group in the cave
 
-At the end of the stage, all 10 monsters are viewed together to check that they belong to one world.
+At the end of the stage, all monsters are viewed together to check that they belong to one world.
 
 ### 14.4 Stage 3: Battle prototype
 

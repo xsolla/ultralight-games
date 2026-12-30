@@ -9,10 +9,10 @@
 (function (root) {
   'use strict';
   const RDC = root.RDC, THREE = root.THREE, PI = Math.PI;
-  // How each one gets about. Golem and Shaman stand where they appear.
-  const MOVE = { slime: 'hop', spider: 'walk', hound: 'walk', crab: 'side', puff: 'fly', bat: 'fly', wisp: 'fly', spirit: 'fly' };
-  const SPEED = { slime: 0.75, spider: 0.8, hound: 1.15, crab: 0.8, puff: 0.7, bat: 1.4, wisp: 1.0, spirit: 0.8 };
-  const REACH = { slime: 1.2, spider: 0.85, golem: 1.6, puff: 1.0, shaman: 1.5, bat: 1.0, hound: 1.3, wisp: 1.4, crab: 1.2, spirit: 1.5 };   // metres in front of it that an attack lands
+  // How each one gets about. Golem, Shaman and Witch stand where they appear.
+  const MOVE = { slime: 'hop', spider: 'walk', hound: 'walk', crab: 'side', puff: 'fly', bat: 'fly', wisp: 'fly', spirit: 'fly', lizard: 'walk', cobra: 'walk', gremlin: 'walk' };
+  const SPEED = { slime: 0.75, spider: 0.8, hound: 1.15, crab: 0.8, puff: 0.7, bat: 1.4, wisp: 1.0, spirit: 0.8, lizard: 0.75, cobra: 0.8, gremlin: 0.95 };
+  const REACH = { slime: 1.2, spider: 0.85, golem: 1.6, puff: 1.0, shaman: 1.5, bat: 1.0, hound: 1.3, wisp: 1.4, crab: 1.2, spirit: 1.5, lizard: 1.5, witch: 1.5, cobra: 1.2, gremlin: 1.5 };   // metres in front of it that an attack lands
   const HOP = 0.62;
   let Z = -2.6;   // how far they come; farther in a wide window, where the big button is in the way
   const ALL = new Proxy({}, { get: () => true });   // "every one-time effect has already happened"
@@ -66,7 +66,7 @@
     }
     add(id, index) {
       const m = RDC.Monsters.create(id, { parent: this.view.group, position: new THREE.Vector3(0, this.floor(0, Z), Z), faceTo: this.shape.cam, biome: this.view.biome, theme: this.view.theme,
-        seed: 1 + Math.floor(Math.random() * 9999), index: index || 0, envMap: this.env, floorAt: this.floor });
+        seed: 1 + Math.floor(Math.random() * 9999), index: index || 0, envMap: this.env, floorAt: this.floor, quality: this.cr.quality });
       const g = { id, m, move: MOVE[id], x: 0, z: Z, yaw: 0, hop: 0, pokes: 0, turn: m.turn || 0, ready: false, gone: 0, dead: false };
       // It moves about, so the floor is looked up where it is now.
       m.floorHeight = (x, z) => { const c = Math.cos(g.yaw), s = Math.sin(g.yaw), p = m.group.position; return this.floor(p.x + x * c + z * s, p.z - x * s + z * c) - p.y; };

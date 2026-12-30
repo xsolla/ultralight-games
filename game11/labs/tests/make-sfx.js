@@ -1,6 +1,6 @@
-// Makes the two door sounds from noise and tones: no other game has a stone door.
+// Makes sounds from noise and tones that no other game has: the stone door, and the cards that shine and fly away.
 // Windows only: its own MP3 encoder writes the files.
-// node labs/tests/make-door-sfx.js [again]      again: overwrite files that are already there
+// node labs/tests/make-sfx.js [again]      again: overwrite files that are already there
 'use strict';
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -72,6 +72,30 @@ function open() {
   return echo(y, 0.8);
 }
 
+// Three cards light up one after another: soft bells, each a little higher.
+function shine() {
+  const y = track(1.1);
+  [1318, 1568, 1976].forEach((f, i) => {
+    const b = track(0.85);
+    for (let j = 0; j < b.length; j++) { const t = j / RATE; b[j] = Math.min(1, t * 120) * (Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 6) + 0.35 * Math.sin(2 * Math.PI * f * 2.01 * t) * Math.exp(-t * 9) + 0.12 * Math.sin(2 * Math.PI * f * 3.98 * t) * Math.exp(-t * 16)); }
+    add(y, b, 0.01 + i * 0.12, 0.5);
+  });
+  add(y, band(hiss(0.5), t => 4000 + 5000 * t, 2).map((v, i) => v * Math.sin(Math.PI * Math.min(1, i / RATE / 0.5))), 0, 0.35);
+  return y;
+}
+
+// A gust that turns faster and higher until it has swallowed the cards, 1.45 s after the start, and a soft puff.
+function wind() {
+  const y = track(2), n = hiss(2), up = (t) => smooth(0.1, 1.42, t), turn = (t) => 0.72 + 0.28 * Math.sin(2 * Math.PI * (1.2 * t + 1.5 * t * t));
+  const low = band(n, t => 210 + 260 * up(t) * turn(t), 1.1), mid = band(n, t => 480 + 1100 * up(t) * turn(t), 2.2), high = band(n, t => 1700 + 2600 * up(t) * turn(t), 2.5);
+  for (let i = 0; i < y.length; i++) {
+    const t = i / RATE, m = smooth(0, 0.7, t) * (1 - smooth(1.36, 1.6, t)) * turn(t);
+    y[i] = m * (low[i] * 1.6 + mid[i] * 1.5 + high[i] * 0.7 * up(t));
+  }
+  add(y, thud(74, 0.45), 1.44, 0.28);
+  return echo(y, 0.5);
+}
+
 function wav(y) {
   let top = 0;
   for (const v of y) top = Math.max(top, Math.abs(v));
@@ -100,7 +124,7 @@ if (-not $ready.CanTranscode) { throw $ready.FailureReason }
 $act.MakeGenericMethod([double]).Invoke($null, @($ready.TranscodeAsync())).Wait()
 `;
 
-for (const [name, make] of [['door_unlock', unlock], ['door_open', open]]) {
+for (const [name, make] of [['door_unlock', unlock], ['door_open', open], ['card_shine', shine], ['card_wind', wind]]) {
   const to = path.join(out, name + '.mp3');
   if (fs.existsSync(to) && process.argv[2] !== 'again') { console.log(name + ' is already there'); continue; }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rdc-mk-')), from = path.join(dir, name + '.wav'), made = path.join(dir, name + '.mp3');

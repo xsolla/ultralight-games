@@ -1,5 +1,5 @@
 // Where the first set of sounds came from: copies them from the other games into assets/sfx under this game's names.
-// door_unlock and door_open are not here: labs/tests/make-door-sfx.js makes them.
+// door_unlock and door_open are not here: labs/tests/make-sfx.js makes them.
 // A file that is already there stays, so sounds replaced by hand are safe.
 // node labs/tests/copy-sfx.js [again]      again: overwrite everything
 'use strict';

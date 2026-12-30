@@ -17,13 +17,16 @@
   const t = RDC.t, W = 540, MIN_H = 900;
   const SPOTS = { 1: [[0, -2.55]], 2: [[-0.72, -2.4], [0.72, -2.4]], 3: [[-1.05, -2.3], [0, -2.75], [1.05, -2.3]] };
   // When an attack animation reaches the player, in seconds from its start.
-  const IMPACT = { slime: 0.62, spider: 0.52, golem: 1.5, puff: 0.7, shaman: 1.0, bat: 0.62, hound: 0.77, wisp: 0.62, crab: 0.88, spirit: 1.41 };
-  const HEAD = { slime: 0.62, spider: 0.8, golem: 1.75, puff: 1.05, shaman: 1.35, bat: 1.45, hound: 1.05, wisp: 1.25, crab: 0.85, spirit: 2.05 };
+  const IMPACT = { slime: 0.62, spider: 0.52, golem: 1.5, puff: 0.7, shaman: 1.0, bat: 0.62, hound: 0.77, wisp: 0.62, crab: 0.88, spirit: 1.41,
+    lizard: 1.1, witch: 1.0, cobra: 0.72, gremlin: 0.95 };
+  const HEAD = { slime: 0.62, spider: 0.8, golem: 1.75, puff: 1.05, shaman: 1.35, bat: 1.45, hound: 1.05, wisp: 1.25, crab: 0.85, spirit: 2.05,
+    lizard: 1.28, witch: 1.42, cobra: 1.3, gremlin: 1.05 };
 
   // Body of each monster as the camera sees it, for the shield outline: bottom, top, width.
   // The bottom can be below the floor: the camera looks down, so the near side of a body is lower on the screen.
   const BODY = { slime: [-0.25, 0.4, 0.85], spider: [-0.6, 0.62, 1.5], golem: [-0.5, 1.2, 1.6], puff: [-0.25, 0.38, 0.65], shaman: [-0.4, 0.6, 0.75],
-    bat: [0.3, 1.24, 1.35], hound: [-0.42, 0.86, 0.95], wisp: [0, 0.97, 0.55], crab: [-0.25, 0.41, 1.35], spirit: [-0.35, 1.65, 1.1] };
+    bat: [0.3, 1.24, 1.35], hound: [-0.42, 0.86, 0.95], wisp: [0, 0.97, 0.55], crab: [-0.25, 0.41, 1.35], spirit: [-0.35, 1.65, 1.1],
+    lizard: [-0.35, 0.85, 1.3], witch: [-0.3, 1.1, 0.95], cobra: [-0.4, 1.0, 0.95], gremlin: [-0.3, 0.75, 0.7] };
 
   class BattleView {
     constructor(o) {
@@ -47,6 +50,7 @@
       this.tip.addEventListener('click', () => { this.o.hints.skip(); this.draw(); });
       this.go.addEventListener('click', () => { if (this.onGo) this.onGo(); });
       this.frame.append(this.over, this.flash, this.ui);
+      this.wind = new RDC.CardWind(this.ui); this.gone = {};   // gone: whose cards of this round are used already
       // A tap on the cave: choose a target, or speed up what is playing.
       this.frame.addEventListener('pointerdown', (e) => {
         if (e.target.closest('.tap, .bt-modal, button')) return;
@@ -78,7 +82,7 @@
       for (const m of this.view.envMaterials) if (m.envMap) { env = m.envMap; break; }
       this.monsters = scene ? scene.monsters : SPOTS[n].map(([x, z], i) => {
         const m = RDC.Monsters.create(o.enemy, { parent: this.view.group, position: new THREE.Vector3(x, shape.floorAt(x, z) || 0, z), faceTo: shape.cam,
-          biome: this.view.biome, theme: this.view.theme, seed: o.seed, index: i, envMap: env, floorAt: shape.floorAt, camera: this.cr.camera, onScreenHit: h => { this.glass.hit(h); if (h.crack) RDC.sfx('glass_crack'); } });
+          biome: this.view.biome, theme: this.view.theme, seed: o.seed, index: i, envMap: env, floorAt: shape.floorAt, camera: this.cr.camera, quality: this.cr.quality, onScreenHit: h => { this.glass.hit(h); if (h.crack) RDC.sfx('glass_crack'); } });
         m.play('appear');
         return m;
       });
@@ -98,6 +102,7 @@
     stop() {
       // Whatever was waiting belongs to the old battle and never goes on.
       this.waits = []; this.tweens = []; this.shields = {}; this.pick = this.onGo = null; this.busy = false; this.speed = 1;
+      this.wind.clear(); this.windEnd = null; this.gone = {};
       this.clearTable(false);
       if (this.own) for (const m of this.monsters) m.dispose();
       this.monsters = [];
@@ -172,7 +177,7 @@
       RDC.sfx('coin_toss');
       await this.say('<span class="coin">' + icon(b.s.first === 'player' ? 'sword' : 'skull') + '</span>' + t(b.s.first === 'player' ? 'battle.youFirst' : 'battle.enemyFirst'), 1.5);
       while (!b.s.over) {
-        this.phase = 'cards'; this.place = [null, null, null]; this.sel = null; this.rolled = { player: false, enemy: false };
+        this.phase = 'cards'; this.place = [null, null, null]; this.sel = null; this.rolled = { player: false, enemy: false }; this.gone = {};
         this.target = b.weakest();
         for (let who = b.turn(); who; who = b.turn()) {
           let i;
@@ -326,6 +331,8 @@
     async playEvents(ev) {
       for (let i = 0; i < ev.length; i++) {
         const e = ev[i];
+        // Each side's cards are used up right before the first thing they do ('pierce' always follows a 'strike').
+        if ((e.t === 'block' || e.t === 'strike' || e.t === 'hit') && !this.gone[e.side]) await this.useCards(e.side);
         if (e.t === 'block') {
           if (e.side === 'player') this.vis.block = e.total; else this.vis.foeBlock = e.total;
           this.drawBars(); this.number('+' + e.amount + ' ' + icon('shield'), 'guard', e.side === 'player' ? 'me' : 'foe');
@@ -344,6 +351,20 @@
         } else if (e.t === 'end') await this.wait(e.winner === 'player' ? 1.7 : 0.8);
       }
       await this.wait(0.5);
+    }
+
+    // The three cards shine, and a wind takes them away; ends when they are gone.
+    async useCards(side) {
+      const w = this.wind, row = side === 'enemy' ? this.foeRow : this.meRow;
+      await this.windEnd;   // the last of the other side's wind
+      w.begin({ slots: [...row.children], side, k: this.k, calm: this.cr.calm });
+      this.gone[side] = true;
+      this.drawStrike(side, row, side === 'enemy' ? this.foeLine : this.meLine);   // the empty place keeps its size
+      RDC.sfx('card_shine', side === 'enemy' ? 0.6 : 1);
+      const len = w.length;
+      this.windEnd = this.tween(len, k => w.at(k * len));
+      if (!this.cr.calm) this.wait(0.35).then(() => RDC.sfx('card_wind'));
+      await this.wait(w.used);
     }
 
     async hitFoe(e) {
@@ -544,6 +565,7 @@
       const order = me ? (s.order || this.place) : s.order, shown = this.rolled[side];
       const r = cards.length && shown && order ? b.strike(side, order) : null;
       row.innerHTML = '';
+      row.classList.toggle('gone', !!this.gone[side]);
       for (let k = 0; k < 3; k++) {
         const id = cards[k], next = !me ? false : k === cards.length && !this.busy && b.turn() === 'player';
         const box = el('div', 'slot tap' + (id ? '' : ' empty') + (next ? ' next' : '') + (this.fresh === side + k ? ' pop' : ''));

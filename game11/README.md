@@ -6,7 +6,7 @@ A stage starts only after the author approves the previous one.
 | Stage | Status |
 |---|---|
 | 1. Cave Lab | Approved (all four biomes) |
-| 2. Monster Lab | Approved (all 10 monsters) |
+| 2. Monster Lab | 10 monsters approved, 4 newer ones (Crystal Lizard, Pale Witch, Lava Cobra, Snow Gremlin) to be approved |
 | 3. Battle prototype | Approved; balance numbers tuned after Stage 4 |
 | 4. Labyrinth prototype | Approved |
 | 5. Full game | Approved (first set of sounds in place) |
@@ -57,10 +57,11 @@ file and load it back. The graphics quality and other settings are not taken fro
 To replace a sound, put another file under the same name. Volumes are in `js/audio/sfx.js`.
 
 - `node labs/tests/sound-test.js` checks that every sound has a file, a use in the code and a line in the document.
-- `node labs/tests/make-door-sfx.js` makes the two sounds of an opening door (Windows only).
+- `node labs/tests/make-sfx.js` makes the sounds that no other game has: an opening door, cards that shine and the wind that takes them (Windows only).
 - `node labs/tests/door-test.js <folder> [level] [ahead|right|left] [wide] [gpu]` opens a door step by step and takes pictures.
 - `node labs/tests/fx-test.js <folder> [bomb|charge|smoke|run] [ahead|right|left] [biome] [wide] [low] [calm] [soft]` sets off a bomb, a small charge or a smoke bomb (`smoke` goes back, `run` breaks through) step by step, checks that nothing is left of it and takes pictures.
 - `node labs/tests/chest-test.js <folder> [level]` checks the treasure chest and pictures all its color sets, closed and open.
+- `node labs/tests/wind-test.js <folder> [wide] [calm] [low]` plays a round step by step and checks how the cards of both sides are used: shine, wind, then the effects. Takes pictures.
 - `node labs/tests/gear-test.js <folder> [biome] [low] [id]` pictures all weapons and armor: on the floor as the player sees them, and from near on every side. With an id it shows that one large.
 - `node labs/tests/sound-info.js <file or folder>` measures length, silence at the start and loudness.
 - `node labs/tests/copy-sfx.js` copies the first set from the other games. Files already there stay, unless `again` is added.
@@ -138,7 +139,18 @@ shuffles sideways, guards with the small claw and punches with the big one.
 in a cloak of stars with floating hands and a turning halo, in the colors of the
 current biome. Its two balls of light fly out of the scene and hit the player's
 screen; in 20% of attacks the second one cracks it, and the crack closes again
-after about 2.7 s.
+after about 2.7 s. **Crystal Lizard** (`monster=lizard`): a scaly beast with a
+sail of crystals; five of them lift off, take aim and fly at the player's screen,
+then grow again. **Pale Witch** (`monster=witch`): three death caps on one root,
+the tall one with eyes; she tears slices off her caps and throws them, and lays
+the caps together as a shield. **Lava Cobra** (`monster=cobra`): coils of
+obsidian scales with melt between them and a burning hood; it bites. **Snow
+Gremlin** (`monster=gremlin`): fur made of thin shells, huge eyes, a smile drawn
+tooth by tooth; it packs a snowball and throws it at the screen.
+
+`node labs/tests/monster-test.js <out.jpg> <monster> [columns=6] [n=1] [orbit=0] [zoom=1] [idle:2 attack:0.4 ...]`
+plays every animation of one monster on the real graphics card, looks for errors and puts
+the chosen moments into one picture.
 
 ## Battle prototype
 
@@ -204,6 +216,7 @@ left within reach. Slipping past monsters with a smoke bomb never takes the last
 - `js/ui/titleView.js`, `stoneText.js`, `css/title.css` — the title screen and its carved letters
 - `js/ui/titleGuests.js` — the monsters that visit the title screen
 - `js/ui/blood.js` — the red particles that carry health to a bar or break out of it
+- `js/ui/cardWind.js` — the used cards shine and a wind carries them to the center of the screen
 - `js/render/chest.js` — the treasure chest: one model, eight color sets
 - `js/render/crossroads.js` — the treasure cave with the falling wall and a glimpse of a real cave in each way
 - `js/ui/forkView.js` — the choice of the next way: labels, taps and keys
@@ -219,11 +232,12 @@ left within reach. Slipping past monsters with a smoke bomb never takes the last
 - `js/render/frozen.js` — icicles, snow dust, frozen pool and frozen waterfall for the Frozen Hollows
 - `js/render/screenGlass.js` — the "glass" of the screen: light splashes, camera shake and cracks when an attack hits it
 - `js/render/caveFx.js` — the explosion of a bomb and the cloud of a smoke bomb: fire, smoke, sparks, flying rocks, light. The shock wave and hot air are drawn in `postfx.js`, and only with bloom (not at low quality)
-- `js/monsters/monsterKit.js` — shared monster parts: animation clock, floor shadow and glow, droplets, glowing death particles, rings, registry
+- `js/monsters/monsterKit.js` — shared monster parts: animation clock, floor shadow and glow, droplets, glowing death particles, rings, smooth bodies (`Tube`), painted skins, fur, crystals, registry
 - `js/monsters/caveSlime.js` — the Cave Slime
 - `js/monsters/crystalSpider.js` — the Crystal Spider
 - `js/monsters/stoneGolem.js`, `sporePuff.js`, `mushroomShaman.js`, `emberBat.js` — monsters 3–6
 - `js/monsters/magmaHound.js`, `frostWisp.js`, `iceCrab.js`, `deepSpirit.js` — monsters 7–10
+- `js/monsters/crystalLizard.js`, `paleWitch.js`, `lavaCobra.js`, `snowGremlin.js` — monsters 11–14
 - `js/render/dice3d.js` — dice that roll on the cave floor
 - `js/ui/chrome.js` — sound, exit and fullscreen buttons from `../branding.md`
 - `js/ui/cardFace.js`, `battleView.js`, `css/battle.css` — cards, icons and the battle screen

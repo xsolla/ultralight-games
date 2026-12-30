@@ -13,6 +13,7 @@
  * opts: { parent, position, faceTo, biome, theme, seed, index, envMap,
  *         floorAt(x, z): floor height or null, so floor marks follow the uneven floor,
  *         camera: the player's camera, for attacks that fly at the screen,
+ *         quality: 'low', 'medium' or 'high': how many layers the fur has,
  *         onScreenHit({ x, y, color, power, crack }): such an attack reached the screen
  *           (x, y are 0..1 from the bottom left; see render/screenGlass.js),
  *         crackChance: 0..1, replaces the monster's own chance to crack the screen } */
@@ -39,6 +40,8 @@
     hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); },
   };
 
+  const GLASS = 0.45;   // metres from the camera to the "glass" that thrown things hit
+  const _fwd = new THREE.Vector3();
   const ANIMS = ['appear', 'idle', 'attack', 'block', 'hit', 'death'];
 
   // ---------------------------------------------------------------------------
@@ -139,6 +142,24 @@
     // A point given in the monster's own units, in its group's space.
     at(x, y, z) { return new THREE.Vector3(x * this.size, y * this.size, z * this.size); }
     tapCenter() { return this.group.localToWorld(new THREE.Vector3(0, 0.3, 0)); }
+
+    // Where a thing thrown at the player's screen flies, in the units of this.rig: the point nx, ny (-1..1) of the screen.
+    // Without a camera, or seen from the side (lab), it is the given point in front of the monster and false comes back.
+    aimScreen(nx, ny, out, x, y, z) {
+      const cam = this.opts.camera;
+      if (cam) {
+        cam.updateMatrixWorld();
+        this.rig.updateWorldMatrix(true, false);
+        out.set(nx, ny, 0.5).unproject(cam).sub(cam.position);
+        out.multiplyScalar(GLASS / out.dot(cam.getWorldDirection(_fwd))).add(cam.position);
+        this.rig.worldToLocal(out);
+        if (out.z > 1.1 && Math.abs(out.x) < out.z) return true;
+      }
+      out.set(x, y, z);
+      return false;
+    }
+    // How far along its way of length d such a thing is, so that it grows on the screen at an even pace. k: 0..1 of the time
+    screenPace(d, k) { const near = GLASS / this.size, left = 1 / K.lerp(1 / (d + near), 1 / near, k * k * (1.6 * k - 0.6 * k * k)); return K.clamp((d + near - left) / d, 0, 1); }
 
     dispose() {
       if (this.group.parent) this.group.parent.remove(this.group);
@@ -585,6 +606,150 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Tube: a smooth body along a curve, rebuilt whenever the curve moves (necks, tails, limbs, stems, snakes).
+  // Fill ring[i] = { p centre, w, h half sizes to the side and up, n roughly where the back points }, or call
+  // through(); then build(). Every point knows its place on the skin: aSkin = (metres along the body at rest, angle, 0..1
+  // along); angle 0 is the right side, PI / 2 the back, -PI / 2 the belly.
+
+  const _t = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3();
+  class Tube {
+    constructor(owner, mat, rings, sides, parent, length) {
+      this.n = rings; this.m = sides;
+      this.ring = Array.from({ length: rings }, () => ({ p: new THREE.Vector3(), w: 0.05, h: 0.05, n: new THREE.Vector3(0, 1, 0) }));
+      const count = rings * (sides + 1), skin = new Float32Array(count * 3), idx = [];
+      for (let i = 0; i < rings; i++) for (let j = 0; j <= sides; j++) {
+        const o = (i * (sides + 1) + j) * 3;
+        // The seam runs along the belly, where nobody looks.
+        skin[o] = i / (rings - 1) * (length || 1); skin[o + 1] = (j / sides - 0.25) * Math.PI * 2; skin[o + 2] = i / (rings - 1);
+        if (i < rings - 1 && j < sides) { const a = i * (sides + 1) + j, b = a + sides + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+      }
+      this.cos = []; this.sin = [];
+      for (let j = 0; j <= sides; j++) { const a = (j / sides - 0.25) * Math.PI * 2; this.cos.push(Math.cos(a)); this.sin.push(Math.sin(a)); }
+      const g = this.geom = owner.own(new THREE.BufferGeometry());
+      this.pos = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
+      this.nor = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
+      g.setAttribute('position', this.pos); g.setAttribute('normal', this.nor);
+      g.setAttribute('aSkin', new THREE.BufferAttribute(skin, 3)); g.setIndex(idx);
+      this.mesh = new THREE.Mesh(g, mat);
+      this.mesh.frustumCulled = false;
+      (parent || owner.group).add(this.mesh);
+    }
+    // A smooth curve through the points. sizes: [w, h] or one number for each point; hint: where the back points, one vector or one for each point.
+    through(pts, sizes, hint) {
+      const L = pts.length - 1;
+      for (let i = 0; i < this.n; i++) {
+        const u = i / (this.n - 1) * L, k = Math.min(L - 1, Math.floor(u)), t = u - k, r = this.ring[i];
+        const a = pts[Math.max(0, k - 1)], b = pts[k], c = pts[k + 1], d = pts[Math.min(L, k + 2)], t2 = t * t, t3 = t2 * t;
+        const f0 = -0.5 * t3 + t2 - 0.5 * t, f1 = 1.5 * t3 - 2.5 * t2 + 1, f2 = -1.5 * t3 + 2 * t2 + 0.5 * t, f3 = 0.5 * t3 - 0.5 * t2;
+        r.p.set(a.x * f0 + b.x * f1 + c.x * f2 + d.x * f3, a.y * f0 + b.y * f1 + c.y * f2 + d.y * f3, a.z * f0 + b.z * f1 + c.z * f2 + d.z * f3);
+        const q = K.smooth(t), s0 = sizes[k], s1 = sizes[k + 1];
+        r.w = K.lerp(s0.length ? s0[0] : s0, s1.length ? s1[0] : s1, q); r.h = K.lerp(s0.length ? s0[1] : s0, s1.length ? s1[1] : s1, q);
+        if (hint) { if (hint.isVector3) r.n.copy(hint); else r.n.lerpVectors(hint[k], hint[k + 1], t); }
+      }
+      this.build();
+    }
+    build() {
+      const P = this.pos.array, N = this.nor.array, R = this.ring, n = this.n, m = this.m;
+      let o = 0;
+      for (let i = 0; i < n; i++) {
+        const r = R[i], a = R[Math.max(0, i - 1)], b = R[Math.min(n - 1, i + 1)];
+        _t.subVectors(b.p, a.p);
+        const len = Math.max(1e-5, _t.length());
+        _t.divideScalar(len);
+        _s.crossVectors(r.n, _t);
+        if (_s.lengthSq() < 1e-6) _s.set(1, 0, 0);
+        _s.normalize(); _n.crossVectors(_t, _s);
+        const dw = (b.w - a.w) / len, dh = (b.h - a.h) / len, w = Math.max(1e-4, r.w), h = Math.max(1e-4, r.h);
+        for (let j = 0; j <= m; j++, o += 3) {
+          const c = this.cos[j], s = this.sin[j];
+          P[o] = r.p.x + _s.x * c * w + _n.x * s * h; P[o + 1] = r.p.y + _s.y * c * w + _n.y * s * h; P[o + 2] = r.p.z + _s.z * c * w + _n.z * s * h;
+          let nx = c * h, ny = s * w;
+          const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+          const k = -K.clamp(dw * c * c + dh * s * s, -3, 3), q = 1 / Math.hypot(1, k);
+          N[o] = (_s.x * nx + _n.x * ny + _t.x * k) * q; N[o + 1] = (_s.y * nx + _n.y * ny + _t.y * k) * q; N[o + 2] = (_s.z * nx + _n.z * ny + _t.z * k) * q;
+        }
+      }
+      this.pos.needsUpdate = this.nor.needsUpdate = true;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Skin material: standard lighting with a pattern written in GLSL, bumps, glow, rim light and hit flash.
+  // o.glsl defines  void skin(vec3 s, vec3 p, inout vec3 col, inout vec3 glow, inout float rough, inout float h)
+  //   s = aSkin, p = the point in the object's own space, h = height of the surface in metres (makes the bumps)
+  // It may use uTime, uHot (color), uHeat (number), rdcNoise(vec3) and h3(vec3) (random 0..1).
+  // o: { color, roughness, metalness, rim, rimPow, hot, glsl, key, flat, side, envMap, env, fur: { len, layers, freq } }
+  // With fur the geometry must come from furGeometry().
+
+  function skinMaterial(owner, o) {
+    const m = owner.own(new THREE.MeshStandardMaterial({ color: o.color, roughness: o.roughness === undefined ? 0.6 : o.roughness, metalness: o.metalness || 0,
+      flatShading: !!o.flat, side: o.side || THREE.FrontSide, envMap: o.envMap || null, envMapIntensity: o.env === undefined ? 0.5 : o.env }));
+    const u = m.userData.u = { uRim: { value: new THREE.Color(o.rim || '#000000') }, uFlash: { value: new THREE.Color(0, 0, 0) },
+      uHot: { value: new THREE.Color(o.hot || '#000000') }, uHeat: { value: 1 }, uFur: { value: new THREE.Vector4(o.fur ? o.fur.len : 0, o.fur ? o.fur.freq : 1, 0, 0) } };
+    const pow = (o.rimPow || 2.4).toFixed(2), fur = !!o.fur;
+    m.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, u);
+      shader.uniforms.uTime = RDC.Mat.shared.uTime;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec3 aSkin;\nvarying vec3 vSkin;\nvarying vec3 vObj;\n' + (fur ? 'attribute float aLayer;\nvarying float vLayer;\nuniform vec4 uFur;\n' : ''))
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkin = aSkin; vObj = position;\n' +
+          (fur ? 'vLayer = aLayer; transformed += (objectNormal * aLayer + vec3(uFur.z, -0.55, uFur.w) * aLayer * aLayer) * uFur.x * aSkin.z;\n' : ''));
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\n#define RDC_OCT 2\nuniform vec3 uRim, uFlash, uHot;\nuniform float uHeat, uTime;\nvarying vec3 vSkin;\nvarying vec3 vObj;\n' + (fur ? 'varying float vLayer;\nuniform vec4 uFur;\n' : '') +
+          RDC.Mat.glsl.NOISE_GLSL + '\nfloat h3(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\n' + o.glsl)
+        .replace('#include <color_fragment>', '#include <color_fragment>\n' +
+          'vec3 sCol = diffuseColor.rgb, sGlow = vec3(0.0); float sRough = roughness, sH = 0.0;\nskin(vSkin, vObj, sCol, sGlow, sRough, sH);\n' +
+          // The height one pixel to the right and one up: smoother than dFdx(sH), which gives every 2 x 2 pixels one slope.
+          (fur || o.flat ? 'float sHx = 0.0, sHy = 0.0;\n' : 'float sHx = 0.0, sHy = 0.0; { vec3 c0 = diffuseColor.rgb, g0 = vec3(0.0); float r0 = roughness; skin(vSkin + dFdx(vSkin), vObj + dFdx(vObj), c0, g0, r0, sHx); skin(vSkin + dFdy(vSkin), vObj + dFdy(vObj), c0, g0, r0, sHy); sHx -= sH; sHy -= sH; }\n') +
+          // A strand of fur stands in every small cell; higher layers cut thinner slices of it.
+          (fur ? 'if (vLayer > 0.0) { if (vSkin.z < 0.05) discard; vec3 c = vObj * uFur.y, i = floor(c - 0.5); float near = 9.0; for (int k = 0; k < 8; k++) { vec3 g = i + vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1)); vec3 q = g + 0.25 + 0.5 * vec3(h3(g), h3(g + 7.1), h3(g + 3.7)); near = min(near, distance(c, q) + 0.25 * h3(g + 1.3)); }\n' +
+            'if (near > 0.72 * (1.0 - 0.8 * vLayer) + 0.06) discard; }\nsCol *= 0.5 + 0.75 * vLayer;\n' : '') +
+          'diffuseColor.rgb = sCol;')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(sRough, 0.05, 1.0);')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' +
+          '{ vec3 px = dFdx(vViewPosition) * -1.0, py = dFdy(vViewPosition) * -1.0, r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1) * faceDirection;\n' +
+          'vec3 g = sign(det) * (sHx * r1 + sHy * r2); vec3 bent = abs(det) * normal - g; if (dot(bent, bent) > 1e-20) normal = normalize(bent); }')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
+          'float rdcRim = pow(max(0.0, 1.0 - abs(dot(normalize(vViewPosition), normal))), ' + pow + ');\ntotalEmissiveRadiance += uRim * (0.1 + 1.3 * rdcRim) + uFlash + sGlow;');
+    };
+    m.customProgramCacheKey = () => 'rdc-skin-' + o.key + pow + fur;
+    return m;
+  }
+
+  // Gives any geometry the aSkin attribute (from its own points: fn(x, y, z) returns [a, b, c]).
+  function addSkin(geom, fn) {
+    const p = geom.attributes.position, a = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) a.set(fn ? fn(p.getX(i), p.getY(i), p.getZ(i)) : [0, 0, 1], i * 3);
+    geom.setAttribute('aSkin', new THREE.BufferAttribute(a, 3));
+    return geom;
+  }
+
+  // The same surface many times, one layer over another: layer 0 is the skin, the others are slices of the fur.
+  // aSkin.z is the length of the fur there, 0..1 (see addSkin).
+  function furGeometry(owner, geom, layers) {
+    const g = owner.own(new THREE.InstancedBufferGeometry()), l = new Float32Array(layers + 1);
+    for (const k in geom.attributes) g.setAttribute(k, geom.attributes[k]);
+    if (geom.index) g.setIndex(geom.index);
+    for (let i = 0; i <= layers; i++) l[i] = i / layers;
+    g.setAttribute('aLayer', new THREE.InstancedBufferAttribute(l, 1));
+    g.instanceCount = layers + 1;
+    return g;
+  }
+
+  // A six-sided crystal of radius 1 from y = 0 to y = 1; aSkin.x is the height on it.
+  function crystalGeometry(owner, sides) {
+    const g = new THREE.LatheGeometry([[0.0001, 0], [0.62, 0], [0.98, 0.42], [0.8, 0.74], [0.0001, 1]].map(([x, y]) => new THREE.Vector2(x, y)), sides || 6);
+    return owner.own(addSkin(g, (x, y) => [y, 0, 1]));
+  }
+  // Deep color inside, light at the tip and along the edges.
+  function crystalMaterial(owner, color, light, env) {
+    const c = new THREE.Color(color);
+    return skinMaterial(owner, { color: c, roughness: 0.12, flat: true, rim: c.clone().lerp(new THREE.Color('#ffffff'), 0.3).multiplyScalar(0.7), rimPow: 1.8, hot: light, envMap: env, env: 0.7, key: 'crystal',
+      glsl: 'void skin(vec3 s, vec3 p, inout vec3 col, inout vec3 glow, inout float rough, inout float h) { float k = clamp(s.x, 0.0, 1.0); vec3 n = normalize(cross(dFdx(p), dFdy(p))); float cut = 0.62 + 0.5 * abs(dot(n, vec3(0.62, 0.25, 0.74))) - 0.35 * abs(dot(n, vec3(0.74, 0.0, -0.62)));\n' +
+        'glow = (col * (0.14 + 0.42 * k) + uHot * 0.42 * k * k * k) * cut * uHeat; col *= (0.3 + 0.6 * k) * cut; }' });
+  }
+
+  // ---------------------------------------------------------------------------
   // Registry
 
   const defs = {};
@@ -599,11 +764,16 @@
     { id: 'wisp', name: 'Frost Wisp' },
     { id: 'crab', name: 'Ice Crab' },
     { id: 'spirit', name: 'Deep Spirit' },
+    { id: 'lizard', name: 'Crystal Lizard' },
+    { id: 'witch', name: 'Pale Witch' },
+    { id: 'cobra', name: 'Lava Cobra' },
+    { id: 'gremlin', name: 'Snow Gremlin' },
   ];
 
   RDC.Monsters = {
     K, ANIMS, ORDER, defs, MonsterBase, Droplets, SpiritBurst, Ring, floorDecal, glowSprite,
     rimMaterial, PointCloud, Sparks, lump, knee, placeBone, Walker,
+    Tube, skinMaterial, addSkin, furGeometry, crystalGeometry, crystalMaterial,
     // def: { id, name, biome, group: [min, max], elite, cls, eyes: { color, r, gap, low, high, round } }
     register(def) { defs[def.id] = def; },
     create(id, opts) { const d = defs[id]; return d ? new d.cls(opts, d) : null; },

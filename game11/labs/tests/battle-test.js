@@ -229,7 +229,7 @@ if (bad) process.exitCode = 1;
 if (process.argv[2] === 'sim') {
   console.log('\nStarter deck, no gear, 100 health. Both sides on autopilot, 200 battles each.');
   console.log('enemy     group level  rounds (avg, 10–90%)   won   health lost');
-  const LEVEL = { slime: 1, spider: 2, golem: 3, puff: 6, shaman: 7, bat: 11, hound: 12, wisp: 16, crab: 17, spirit: 11 };
+  const LEVEL = { slime: 1, spider: 2, golem: 3, puff: 6, shaman: 7, bat: 11, hound: 12, wisp: 16, crab: 17, spirit: 11, lizard: 2, witch: 7, cobra: 12, gremlin: 16 };
   for (const id in RDC.ENEMIES) for (let c = RDC.ENEMIES[id].group[0]; c <= RDC.ENEMIES[id].group[1]; c++) {
     const rounds = [], N = 200; let won = 0, lost = 0;
     for (let i = 0; i < N; i++) { const b = RDC.AI.playOut(new RDC.Battle({ seed: i * 31 + 7, enemy: id, count: c, level: LEVEL[id] }), 100); rounds.push(b.s.round); if (b.s.over === 'player') won++; lost += 100 - b.s.player.hp; }

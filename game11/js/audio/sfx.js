@@ -20,7 +20,7 @@
     growl_small: { vol: 0.6, pitch: 0.12 }, growl_elite: { vol: 0.42 },
     item_pickup: { vol: 0.8 }, key_pickup: { vol: 1 }, item_drop: { vol: 0.7 }, gear_equip: { vol: 0.3 }, potion: { vol: 0.8 }, smoke: { vol: 0.3 }, bomb: { vol: 0.45 },
     door_locked: { vol: 0.75 }, door_unlock: { vol: 0.6 }, door_open: { vol: 0.6 },
-    card_place: { vol: 0.35, pitch: 0.06 }, card_trigger: { vol: 0.18, pitch: 0.08 }, deck_return: { vol: 0.7 }, deck_swap: { vol: 1 },
+    card_place: { vol: 0.35, pitch: 0.06 }, card_trigger: { vol: 0.18, pitch: 0.08 }, card_shine: { vol: 0.35, pitch: 0.04 }, card_wind: { vol: 0.4, pitch: 0.05 }, deck_return: { vol: 0.7 }, deck_swap: { vol: 1 },
     dice_roll: { vol: 0.3, pitch: 0.08, gap: 0.2 }, dice_place: { vol: 0.6, pitch: 0.06 }, dice_reroll: { vol: 1 }, coin_toss: { vol: 0.25 },
     battle_start: { vol: 0.25 }, monster_attack: { vol: 0.22, pitch: 0.1 }, hit_light: { vol: 0.7, pitch: 0.1 }, hit_heavy: { vol: 0.4, pitch: 0.06 },
     block_gain: { vol: 1 }, block_hit: { vol: 0.6, pitch: 0.08 }, shield_break: { vol: 1, gap: 0.1 }, player_hurt: { vol: 0.4, pitch: 0.06 }, glass_crack: { vol: 0.4, gap: 0.3 }, monster_death: { vol: 0.3, pitch: 0.08 },

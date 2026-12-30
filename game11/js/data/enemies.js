@@ -16,12 +16,16 @@
   const ENEMIES = {
     slime:  E('crystal', 'light', 1.3, [1, 3], 'A02 A04 D01 D04 M05 M05 M13 M14 M01 M06 M08 M09'),
     spider: E('crystal', 'heavy', 1.05, [1, 2], 'A01 A02 A03 D04 M01 M02 M06 M06 M07 M10 M11 M12'),
+    lizard: E('crystal', 'heavy', 0.95, [1, 2], 'A05 A01 D06 D04 M28 M05 M05 M11 M09 M06 M02 M12'),
     puff:   E('mushroom', 'light', 1.25, [1, 3], 'A02 A02 D02 D04 M05 M13 M13 M14 M14 M08 M24 M09'),
     shaman: E('mushroom', 'heavy', 1.15, [1, 2], 'A04 A05 D01 D05 M16 M15 M02 M20 M05 M27 M07 M01'),
+    witch:  E('mushroom', 'heavy', 1.2, [1, 2], 'A04 A02 D05 D04 M24 M26 M13 M14 M09 M20 M01 M08'),
     bat:    E('ember', 'light', 0.85, [1, 3], 'A01 A02 A07 D04 M11 M12 M22 M10 M06 M02 M07 M14'),
     hound:  E('ember', 'heavy', 0.95, [1, 2], 'A03 A05 A04 D02 M18 M02 M15 M20 M06 M12 M01 M28'),
+    cobra:  E('ember', 'heavy', 0.76, [1, 2], 'A07 A03 A05 D02 M11 M10 M01 M15 M05 M06 M02 M22'),
     wisp:   E('frozen', 'light', 0.75, [1, 3], 'A01 A07 D07 D04 M17 M22 M26 M09 M05 M08 M13 M12'),
     crab:   E('frozen', 'heavy', 0.85, [1, 2], 'A04 A05 A03 D06 M20 M05 M05 M18 M16 M25 M02 M28'),
+    gremlin: E('frozen', 'light', 1.35, [1, 3], 'A01 A02 D04 D06 M06 M06 M14 M07 M05 M12 M09 M13'),
     golem:  E('crystal', 'golem', 1, [1, 1], 'A03 A04 D05 D02 M01 M02 M20 M05 M18 M11 M16 M13', true),
     spirit: E('crystal', 'spirit', 1, [1, 1], 'A05 A04 D07 D08 M17 M05 M24 M28 M20 M27 M02 M22', true),
   };

@@ -67,6 +67,15 @@
 .card.slot3 .text { display: block; font-size: 12.500px; line-height: 15px; padding: 3px 7px 0; color: #d5dff8; } .card .text b { color: var(--tl); }
 .card.slot3 .text.long { font-size: 11px; line-height: 13px; padding: 2px 5px 0; }
 
+/* The cards are used: they shine and the wind takes them (cardWind.js moves everything here). */
+.row3.gone { visibility: hidden; } #bt .row3.gone .tap { pointer-events: none; }
+.cw { position: absolute; top: 0; pointer-events: none; } .cw[hidden], .cw-fly[hidden] { display: none; }
+#bt .cw-fly { position: absolute; left: 0; right: 0; top: 0; } #bt .cw-fly, #bt .cw-fly .tap { pointer-events: none; }
+.cw-fly .slot { position: absolute; will-change: transform, opacity; }
+.cw-halo { position: absolute; inset: -2px; border-radius: 12px; opacity: 0; box-shadow: 0 0 0 2px #fff4d0, 0 0 14px 4px rgba(255, 226, 150, 0.95), 0 0 38px 12px rgba(255, 190, 80, 0.6); }
+.bt-foe .cw-halo { box-shadow: 0 0 0 2px #ffe4d4, 0 0 14px 4px rgba(255, 170, 130, 0.95), 0 0 38px 12px rgba(255, 90, 70, 0.6); }
+.cw-sheen { position: absolute; inset: 0; opacity: 0; background: linear-gradient(115deg, rgba(255, 240, 200, 0.12) 30%, rgba(255, 250, 230, 0.85) 50%, rgba(255, 240, 200, 0.12) 70%); background-size: 260% 100%; }
+
 /* The die slot, and what the card does with that die. */
 .hole { position: absolute; right: 6px; bottom: 6px; width: 42px; height: 42px; border-radius: 10px; border: 2px dashed rgba(255, 255, 255, 0.4); background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; }
 .bt-foe .hole { width: 34px; height: 34px; right: 5px; bottom: 5px; }

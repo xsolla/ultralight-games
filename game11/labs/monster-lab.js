@@ -80,7 +80,7 @@
       const fy = shape.floorAt(x, z);
       const m = M.create(state.monster, {
         parent: view.group, position: new THREE.Vector3(x, fy === null ? 0 : fy, z),
-        faceTo: shape.cam, biome: view.biome, theme: view.theme, seed: state.seed, index: i, envMap: env,
+        faceTo: shape.cam, biome: view.biome, theme: view.theme, seed: state.seed, index: i, envMap: env, quality: cr.quality,
         floorAt: shape.floorAt, camera: cr.camera, onScreenHit: (hit) => glass.hit(hit), crackChance: crackChance(),
       });
       monsters.push(m);

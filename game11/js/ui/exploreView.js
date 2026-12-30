@@ -279,7 +279,7 @@
         for (const m of v.envMaterials) if (m.envMap) { env = m.envMap; break; }
         this.monsters = SPOTS[en.count].map(([x, z], i) => {
           const m = RDC.Monsters.create(en.id, { parent: v.group, position: new THREE.Vector3(x, v.shape.floorAt(x, z) || 0, z), faceTo: v.shape.cam, biome: v.biome, theme: v.theme,
-            seed: v.seed, index: i, envMap: env, floorAt: v.shape.floorAt, camera: this.cr.camera, onScreenHit: h => { this.glass.hit(h); if (h.crack) RDC.sfx('glass_crack'); } });
+            seed: v.seed, index: i, envMap: env, floorAt: v.shape.floorAt, camera: this.cr.camera, quality: this.cr.quality, onScreenHit: h => { this.glass.hit(h); if (h.crack) RDC.sfx('glass_crack'); } });
           m.play('appear');
           return m;
         });

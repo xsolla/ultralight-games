@@ -62,7 +62,7 @@ const check = (what, ok, info) => { done++; if (!ok) bad++; console.log(ok ? 'ok
       for (const s of times.split(',').map(Number)) { console.log(s, JSON.stringify(await run(s - at))); at = s; await shot(scene + '-' + kinds.replace(',', '-') + '-' + s); }
     } else {
       const all = await js('return Object.keys(RDC.Monsters.defs)');
-      const moves = all.filter(k => k !== 'golem' && k !== 'shaman');
+      const moves = all.filter(k => k !== 'golem' && k !== 'shaman' && k !== 'witch');
       const list = all.map(k => ['solo', [k]]).concat(all.map((k, i) => ['duel', [k, all[(i + 3) % all.length]]]), all.map(k => ['dance', [k]]), moves.filter(k => k !== 'crab').map((k, i, m) => ['chase', [k, m[(i + 1) % m.length]]]));
       for (const [act, ids] of list) {
         await begin(act, ids);
