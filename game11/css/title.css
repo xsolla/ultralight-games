@@ -1,0 +1,60 @@
+/* Rogue Dice Caves — title screen. A portrait column 540 units wide, scaled by titleView.js. */
+#tt { position: absolute; left: 50%; top: 0; width: 540px; transform-origin: 0 0; pointer-events: none; color: #e9f0ff; z-index: 8;
+  font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; -webkit-user-select: none; transition: opacity 260ms; }
+#tt[hidden], .tt-corner[hidden] { display: none; }
+#tt.gone, .tt-corner.gone { opacity: 0; } #tt.gone *, .tt-corner.gone * { pointer-events: none !important; }
+#tt button { font: inherit; color: inherit; cursor: pointer; pointer-events: auto; }
+#tt button:focus-visible { outline: 3px solid #ffe08a; outline-offset: 3px; }
+#tt .ic { width: 1.25em; height: 1.25em; flex: none; }
+
+.tt-corner { position: absolute; left: 28px; right: 28px; top: calc(16px + env(safe-area-inset-top)); z-index: 7; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; transition: opacity 260ms; }
+.tt-logo { width: 112px; height: auto; display: block; }
+.tt-fs { display: flex; gap: 16px; pointer-events: auto; } .tt-fs .hud-btn { position: relative; background: rgba(6, 9, 26, 0.55); } .tt-fs .hud-btn::after { content: ""; position: absolute; inset: -8px; }
+
+#tt h1 { position: absolute; left: 0; right: 0; top: 74px; margin: 0; line-height: 0; }
+#tt.covered h1, #tt.covered .tt-low { visibility: hidden; }
+
+.tt-low { position: absolute; left: 50px; right: 50px; bottom: calc(44px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+#tt .tt-main { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 112px; padding: 10px 14px; border-radius: 24px; border: 2px solid #ffd98a; background: linear-gradient(#dc982d, #92490c); text-shadow: 0 1px 3px #5a2a00;
+  box-shadow: 0 6px 0 #4c2405, 0 14px 30px rgba(0, 0, 0, 0.5); animation: ttglow 2.6s ease-in-out infinite; }
+#tt .tt-main:active { transform: translateY(4px); box-shadow: 0 2px 0 #4c2405; }
+.tt-main b { font-size: 36px; line-height: 42px; font-weight: 800; } .tt-main span { font-size: 17px; font-weight: 600; color: #ffedc9; }
+@keyframes ttglow { 50% { box-shadow: 0 6px 0 #4c2405, 0 0 34px rgba(255, 200, 90, 0.75); } }
+.tt-row { display: flex; gap: 14px; justify-content: center; margin-top: 6px; }
+#tt .tt-deck, #tt .tt-gear { height: 80px; border-radius: 20px; border: 1px solid rgba(150, 180, 255, 0.6); background: rgba(22, 28, 74, 0.92); }
+#tt .tt-deck:hover, #tt .tt-gear:hover { background: rgba(40, 48, 116, 0.95); }
+#tt .tt-deck { flex: 1; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 24px; font-weight: 700; } .tt-deck .ic { font-size: 28px; color: #9fc0ff; }
+#tt .tt-gear { width: 96px; padding: 0; display: flex; align-items: center; justify-content: center; } .tt-gearicon { width: 52px; height: 52px; color: #cfdcff; }
+
+.tt-modal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; z-index: 2; }
+.tt-modal[hidden] { display: none; }
+.tt-modal::before { content: ""; position: absolute; inset: -50px -3000px; background: rgba(3, 5, 16, 0.72); pointer-events: none; }
+.tt-box { position: relative; width: 460px; padding: 22px 26px 26px; border-radius: 24px; background: #0c1130; border: 1px solid rgba(150, 180, 255, 0.5); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); text-align: center; }
+.tt-box h2 { margin: 6px 52px 18px; font-size: 27px; line-height: 32px; } .tt-box h3 { margin: 0 0 8px; font-size: 16px; color: #a9b9e4; text-align: left; font-weight: 600; }
+#tt .tt-x { position: absolute; right: 12px; top: 12px; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 16px; background: none; color: #b6c5f2; } .tt-x svg { width: 32px; height: 32px; display: block; margin: auto; } #tt .tt-x:hover { background: rgba(150, 180, 255, 0.15); }
+#tt .tt-go { width: 100%; min-height: 72px; border-radius: 20px; border: 2px solid #ffd98a; background: linear-gradient(#dc982d, #92490c); font-size: 28px; font-weight: 800; }
+#tt .tt-go.alt, #tt .tt-go.bad { min-height: 60px; font-size: 20px; font-weight: 700; border: 1px solid #7a80ff; background: #20265c; } #tt .tt-go.bad { background: #6a2230; border-color: #ff8d80; }
+.tt-two { display: flex; gap: 12px; } .tt-text { margin: 0 0 20px; font-size: 18px; color: #c6d3f8; }
+.tt-info { margin: 14px 0; min-height: 24px; font-size: 17px; color: #a9b9e4; }
+.tt-file { margin-bottom: 18px; } .tt-note { margin: -6px 0 16px; font-size: 15px; color: #9be8c6; overflow-wrap: anywhere; } .tt-note.bad { color: #ff9c94; }
+
+.tt-wheelbox { position: relative; border-radius: 18px; background: #070a20; overflow: hidden; }
+.tt-wheelbox::before { content: ""; position: absolute; left: 10px; right: 10px; top: 126px; height: 84px; border-radius: 16px; background: rgba(90, 104, 220, 0.35); border: 1px solid #8f98ff; }
+.tt-wheel { position: relative; height: 336px; box-sizing: border-box; padding: 126px 0; overflow-y: auto; scroll-snap-type: y mandatory; touch-action: pan-y; pointer-events: auto; scrollbar-width: none; overscroll-behavior: contain;
+  -webkit-mask: linear-gradient(transparent, #000 32%, #000 68%, transparent); mask: linear-gradient(transparent, #000 32%, #000 68%, transparent); }
+.tt-wheel::-webkit-scrollbar { display: none; }
+#tt .tt-level { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: var(--item); padding: 0; border: 0; background: none; scroll-snap-align: center; opacity: 0.6; transform: scale(0.8); transition: transform 140ms, opacity 140ms; }
+#tt .tt-level.on { opacity: 1; transform: none; }
+.tt-level b { font-size: 30px; line-height: 36px; } .tt-level span { font-size: 15px; color: #a9b9e4; }
+.tt-level i { margin-left: 10px; padding: 3px 10px; border-radius: 12px; background: #ffd06a; color: #3a2200; font: 700 14px/18px system-ui, sans-serif; vertical-align: 5px; }
+
+.tt-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; } #tt .tt-pick button { height: 56px; border-radius: 14px; border: 1px solid rgba(150, 180, 255, 0.4); background: #151b42; font-weight: 600; } #tt .tt-pick button.on { background: #4a50c8; border-color: #aab0ff; }
+#tt .tt-switch { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 74px; margin-bottom: 22px; padding: 10px 16px; text-align: left; border-radius: 16px; border: 1px solid rgba(150, 180, 255, 0.4); background: #151b42; }
+.tt-switch span { flex: 1; font-size: 14px; color: #a9b9e4; } .tt-switch b { display: block; font-size: 18px; color: #fff; }
+.tt-switch i { position: relative; width: 60px; height: 34px; border-radius: 17px; background: #2a3164; transition: background 160ms; } .tt-switch i::after { content: ""; position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: #cfdcff; transition: transform 160ms; }
+.tt-switch.on i { background: #4fae86; } .tt-switch.on i::after { transform: translateX(26px); }
+
+/* The game page: exit stands next to fullscreen. */
+#ex.game .ex-top { padding-right: 122px; } #ex.game .ex-fs { display: flex; gap: 6px; }
+#ex.game.fighting .ex-fs { display: none; }   /* the battle has its own buttons */
+body.calm #tt *, body.calm #ex *, body.calm .card.legendary::after { animation: none !important; }

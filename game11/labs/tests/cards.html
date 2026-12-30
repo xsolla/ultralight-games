@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- Every card in every size. A text that does not fit gets a magenta outline and is listed at the top. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rogue Dice Caves — all cards</title>
+  <link rel="stylesheet" href="../../css/battle.css">
+  <style>
+    html, body { height: auto; margin: 0; background: #1c2a4a; color: #fff; font: 14px system-ui, sans-serif; }
+    #bt { position: static; width: 1500px; pointer-events: auto; padding: 8px; }
+    .all { display: grid; grid-template-columns: repeat(10, 83px); gap: 6px; margin: 8px 0; } .all.wide { grid-template-columns: repeat(8, 174px); gap: 8px; }
+    .bad { outline: 3px solid #ff3df2; }
+  </style>
+</head>
+<body>
+  <div id="bt"><b id="list"></b><div class="all" id="deck"></div><div class="all wide bt-foe" id="enemy" style="position:static"></div><div class="all wide bt-me" id="slot"></div></div>
+  <script src="../../js/data/cards.js"></script>
+  <script src="../../js/data/gear.js"></script>
+  <script src="../../js/i18n/en.js"></script>
+  <script src="../../js/ui/cardFace.js"></script>
+  <script>
+    const bad = [], $ = (id) => document.getElementById(id);
+    for (const id of RDC.CARD_IDS) for (const size of ['deck', 'enemy', 'slot']) {
+      const c = RDC.CardFace.card(id, size), box = document.createElement('div');
+      if (size === 'slot') { c.classList.add('slot3'); c.classList.remove('slot'); }
+      if (size !== 'deck') { box.className = 'slot'; c.insertAdjacentHTML('beforeend', '<span class="hole"></span>'); }
+      box.append(c); $(size).append(box);
+      const e = c.querySelector(size === 'slot' ? '.text' : '.short'), r = document.createRange();
+      r.selectNodeContents(e);
+      const k = c.getBoundingClientRect(), hole = c.querySelector('.hole'), h = hole && hole.getBoundingClientRect();
+      // Line by line: a short last line may stand beside the die slot.
+      if ([...r.getClientRects()].some(t => t.left < k.left + 3 || t.right > k.right - 3 || (h && t.bottom > h.top + 1 && t.right > h.left))) { c.classList.add('bad'); bad.push(size + ' ' + id); }
+    }
+    $('list').textContent = bad.length ? 'Does not fit: ' + bad.join(', ') : 'Everything fits';
+    console.log($('list').textContent);
+  </script>
+</body>
+</html>

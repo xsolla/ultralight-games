@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#060818">
+  <title>Rogue Dice Caves — Labyrinth prototype</title>
+  <link rel="stylesheet" href="../css/lab.css">
+  <link rel="stylesheet" href="../css/battle.css">
+  <link rel="stylesheet" href="../css/explore.css">
+  <style>
+    #setup { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(3, 5, 16, 0.78); overflow-y: auto; }
+    #setup[hidden] { display: none; }
+    #panel.setup { flex: none; width: min(380px, 94vw); height: auto; border: 1px solid rgba(120, 150, 255, 0.3); border-radius: 16px; padding: 18px; position: static; transform: none; transition: none; }
+    #panel.setup h1 { font-size: 22px; } #panel.setup select, #panel.setup input[type=number] { min-height: 44px; font-size: 15px; }
+    #panel.setup button.primary { min-height: 54px; font-size: 18px; font-weight: 700; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <main id="viewport">
+      <div id="frame">
+        <canvas id="view"></canvas>
+        <div id="fade"></div>
+        <div id="setup">
+          <div id="panel" class="setup">
+            <h1>Labyrinth prototype</h1>
+            <p class="sub">Rogue Dice Caves · Stage 4</p>
+            <div class="row"><label for="level">Level</label><select id="level"></select></div>
+            <div class="row"><label for="deck">Your deck</label><select id="deck"><option value="starter">Starter deck</option><option value="strong">Stronger deck</option><option value="legendary">Legendary deck</option></select></div>
+            <div class="row"><label for="seed">Seed</label><input id="seed" type="number" min="1" placeholder="Random"></div>
+            <div class="row"><label class="check"><input id="reveal" type="checkbox"> Show the whole map (for checking)</label></div>
+            <p class="note" id="info"></p>
+            <button id="go" type="button" class="primary">Enter the caves</button>
+          </div>
+        </div>
+        <div id="busy"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../lib/three.min.js"></script>
+  <script src="../js/core/rng.js"></script>
+  <script src="../js/core/noise.js"></script>
+  <script src="../js/audio/sfx.js"></script>
+  <script src="../js/data/cards.js"></script>
+  <script src="../js/data/gear.js"></script>
+  <script src="../js/data/enemies.js"></script>
+  <script src="../js/i18n/en.js"></script>
+  <script src="../js/battle/strike.js"></script>
+  <script src="../js/battle/battle.js"></script>
+  <script src="../js/battle/ai.js"></script>
+  <script src="../js/labyrinth/generator.js"></script>
+  <script src="../js/labyrinth/explore.js"></script>
+  <script src="../js/render/biomes.js"></script>
+  <script src="../js/render/flora.js"></script>
+  <script src="../js/render/ember.js"></script>
+  <script src="../js/render/frozen.js"></script>
+  <script src="../js/render/surfaceNets.js"></script>
+  <script src="../js/render/caveShape.js"></script>
+  <script src="../js/render/materials.js"></script>
+  <script src="../js/render/props.js"></script>
+  <script src="../js/render/atmosphere.js"></script>
+  <script src="../js/render/gameStates.js"></script>
+  <script src="../js/render/chest.js"></script>
+  <script src="../js/render/caveBuilder.js"></script>
+  <script src="../js/render/caveThings.js"></script>
+  <script src="../js/render/postfx.js"></script>
+  <script src="../js/render/caveRenderer.js"></script>
+  <script src="../js/render/flight.js"></script>
+  <script src="../js/render/screenGlass.js"></script>
+  <script src="../js/render/dice3d.js"></script>
+  <script src="../js/monsters/monsterKit.js"></script>
+  <script src="../js/monsters/caveSlime.js"></script>
+  <script src="../js/monsters/crystalSpider.js"></script>
+  <script src="../js/monsters/stoneGolem.js"></script>
+  <script src="../js/monsters/sporePuff.js"></script>
+  <script src="../js/monsters/mushroomShaman.js"></script>
+  <script src="../js/monsters/emberBat.js"></script>
+  <script src="../js/monsters/magmaHound.js"></script>
+  <script src="../js/monsters/frostWisp.js"></script>
+  <script src="../js/monsters/iceCrab.js"></script>
+  <script src="../js/monsters/deepSpirit.js"></script>
+  <script src="../js/ui/chrome.js"></script>
+  <script src="../js/ui/cardFace.js"></script>
+  <script src="../js/ui/blood.js"></script>
+  <script src="../js/ui/battleView.js"></script>
+  <script src="../js/ui/exploreView.js"></script>
+  <script src="decks.js"></script>
+  <script src="labyrinth-lab.js"></script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#060818">
+  <title>Rogue Dice Caves — Cave Lab</title>
+  <link rel="stylesheet" href="../css/lab.css">
+</head>
+<body>
+  <div id="app">
+    <main id="viewport">
+      <div id="frame">
+        <canvas id="view"></canvas>
+        <div id="fade"></div>
+        <div id="hud">
+          <div id="fps"></div>
+          <div id="hudChrome"></div>
+          <div id="caveTag"></div>
+          <div id="moveBar">
+            <button id="turnL" class="big-btn round" type="button" aria-label="Turn left">&#8630;</button>
+            <button id="backBtn" class="big-btn" type="button" aria-label="Go back">&#8595; Back</button>
+            <button id="turnR" class="big-btn round" type="button" aria-label="Turn right">&#8631;</button>
+          </div>
+          <div id="toast"></div>
+        </div>
+        <div id="busy">Building cave…</div>
+      </div>
+    </main>
+
+    <aside id="panel" aria-label="Lab controls">
+      <header class="panel-head">
+        <div>
+          <h1>Cave Lab</h1>
+          <p class="sub">Rogue Dice Caves · Stage 1</p>
+        </div>
+        <button id="panelClose" class="icon-btn" type="button" aria-label="Close controls">&#10005;</button>
+      </header>
+
+      <section>
+        <h2>Cave</h2>
+        <div class="row">
+          <button id="newCave" type="button" class="primary">New random cave</button>
+        </div>
+        <div class="row">
+          <label for="seedInput">Seed</label>
+          <input id="seedInput" type="number" min="1" max="4294967295" step="1" inputmode="numeric">
+          <button id="seedGo" type="button">Go</button>
+        </div>
+        <div class="row">
+          <label for="biome">Biome</label>
+          <select id="biome"></select>
+        </div>
+        <div id="caveInfo" class="info"></div>
+      </section>
+
+      <section>
+        <h2>Passages</h2>
+        <div class="row chips">
+          <label class="chip"><input type="checkbox" id="passL"> Left</label>
+          <label class="chip"><input type="checkbox" id="passF"> Forward</label>
+          <label class="chip"><input type="checkbox" id="passR"> Right</label>
+        </div>
+        <p class="note">The way back is always open.</p>
+      </section>
+
+      <section>
+        <h2>Game states</h2>
+        <div class="row">
+          <label for="doorColor">Locked door</label>
+          <select id="doorColor"></select>
+          <select id="doorSlot" class="slot"></select>
+        </div>
+        <div class="row">
+          <label for="crackSlot">Cracked wall</label>
+          <select id="crackSlot" class="slot wide"></select>
+        </div>
+        <div class="row">
+          <label for="blastSlot">Bomb opening</label>
+          <select id="blastSlot" class="slot wide"></select>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="bombGlow"> Bomb selected (breakable walls glow)</label>
+        </div>
+        <div class="row">
+          <label for="eyesSlot">Eyes</label>
+          <select id="eyesSlot" class="slot"></select>
+          <select id="eyesCount" class="slot">
+            <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
+          </select>
+          <label class="check small"><input type="checkbox" id="eyesElite"> Elite</label>
+        </div>
+        <div class="row">
+          <label for="item">Floor item</label>
+          <select id="item">
+            <option value="none">None</option>
+            <option value="bomb">Bomb</option>
+            <option value="key">Key</option>
+            <option value="potion">Healing potion</option>
+            <option value="smoke">Smoke bomb</option>
+          </select>
+          <select id="itemColor" class="slot"></select>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="chest"> Treasure chest</label>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="stage"> Show monster area</label>
+        </div>
+      </section>
+
+      <section>
+        <h2>View</h2>
+        <div class="row">
+          <label for="quality">Quality</label>
+          <select id="quality">
+            <option value="auto">Auto</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+          <span id="qualityNow" class="note"></span>
+        </div>
+        <div class="row">
+          <label for="aspect">Proportions</label>
+          <select id="aspect">
+            <option value="fill">Fill window</option>
+            <option value="9:16">9:16 phone</option>
+            <option value="9:19.5">9:19.5 tall phone</option>
+            <option value="3:4">3:4 tablet</option>
+            <option value="1:1">1:1 square</option>
+            <option value="4:3">4:3</option>
+            <option value="16:9">16:9 wide</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="showFps" checked> Frame rate counter</label>
+        </div>
+        <div class="row">
+          <button id="shot" type="button">Save screenshot with seed</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Move</h2>
+        <div class="pad">
+          <button type="button" data-turn="-1" aria-label="Turn left">&#8630;</button>
+          <button type="button" data-move="0" aria-label="Walk into the passage ahead">&#8593;</button>
+          <button type="button" data-turn="1" aria-label="Turn right">&#8631;</button>
+          <button type="button" data-move="2" aria-label="Back">&#8595;</button>
+        </div>
+        <p class="note">Turn in place with &#8592; &#8594; (or A D, Q E, or a sideways swipe). Walk with &#8593; / W or by tapping a passage. Go back with &#8595; / S, the Back button or a swipe down. N makes a new random cave.</p>
+      </section>
+    </aside>
+
+    <button id="panelOpen" class="big-btn" type="button" aria-label="Open controls">Lab</button>
+  </div>
+
+  <script src="../lib/three.min.js"></script>
+  <script src="../js/core/rng.js"></script>
+  <script src="../js/core/noise.js"></script>
+  <script src="../js/render/biomes.js"></script>
+  <script src="../js/render/flora.js"></script>
+  <script src="../js/render/ember.js"></script>
+  <script src="../js/render/frozen.js"></script>
+  <script src="../js/render/surfaceNets.js"></script>
+  <script src="../js/render/caveShape.js"></script>
+  <script src="../js/render/materials.js"></script>
+  <script src="../js/render/props.js"></script>
+  <script src="../js/render/atmosphere.js"></script>
+  <script src="../js/render/gameStates.js"></script>
+  <script src="../js/render/chest.js"></script>
+  <script src="../js/render/caveBuilder.js"></script>
+  <script src="../js/render/postfx.js"></script>
+  <script src="../js/render/caveRenderer.js"></script>
+  <script src="../js/render/flight.js"></script>
+  <script src="../js/ui/chrome.js"></script>
+  <script src="cave-lab.js"></script>
+</body>
+</html>
