@@ -267,5 +267,5 @@
     ctx.landmarkPlaced = 'waterfall';
   }
 
-  RDC.Frozen = { icicles, snowfall, icePool, iceFall, iceMaterial };
+  RDC.Frozen = { icicleGeometry, instancedIce, icicles, snowfall, icePool, iceFall, iceMaterial };
 })(typeof window !== 'undefined' ? window : globalThis);

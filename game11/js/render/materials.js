@@ -10,6 +10,7 @@
   const shared = {
     uTime: { value: 0 },
     uGlowPulse: { value: 1 },
+    uGlowTint: { value: new THREE.Color(1, 1, 1) },   // color over the glow on the rock, for the fight of a boss (fightLight.js)
   };
 
   // ---------------------------------------------------------------------------
@@ -83,7 +84,7 @@
     });
     const oct = OCTAVES[quality] || 2;
     m.onBeforeCompile = (shader) => {
-      shader.uniforms.uGlowPulse = shared.uGlowPulse;
+      shader.uniforms.uGlowPulse = shared.uGlowPulse; shader.uniforms.uGlowTint = shared.uGlowTint;
       shader.uniforms.uBumpScale = { value: o.bumpScale };
       shader.uniforms.uBumpFreq = { value: o.bumpFreq };
       if (o.space) { shader.uniforms.uSpace = o.space; shader.vertexShader = '#define RDC_SPACE\nuniform mat4 uSpace;\n' + shader.vertexShader; }
@@ -95,14 +96,14 @@
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\n#define RDC_OCT ' + oct + '\n' +
           'varying vec3 vRdcPos;\nuniform float uGlowPulse;\nuniform float uBumpScale;\nuniform float uBumpFreq;\n' +
-          (o.glow ? 'varying vec3 vGlow;\n' : '') + NOISE_GLSL)
+          (o.glow ? 'varying vec3 vGlow;\nuniform vec3 uGlowTint;\n' : '') + NOISE_GLSL)
         .replace('#include <color_fragment>', '#include <color_fragment>\n' +
           'diffuseColor.rgb *= (1.0 - ' + o.tint.toFixed(2) + ' * 0.5) + ' + o.tint.toFixed(2) + ' * rdcNoise(vRdcPos * 4.3);')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' +
           'float rdcH = (rdcFbm(vRdcPos * uBumpFreq) + 0.3 * rdcNoise(vRdcPos * uBumpFreq * 4.1)) * uBumpScale;\n' +
           'normal = rdcPerturb(-vViewPosition, normal, vec2(dFdx(rdcH), dFdy(rdcH)), faceDirection);')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
-          (o.glow ? 'totalEmissiveRadiance += vGlow * uGlowPulse;' : '') +
+          (o.glow ? 'totalEmissiveRadiance += vGlow * uGlowPulse * uGlowTint;' : '') +
           // Heat: a warm rim on the edges, as if lit by lava all round (Ember Depths).
           (o.heat ? 'totalEmissiveRadiance += uHeat * (0.2 + 1.4 * pow(max(0.0, 1.0 - abs(dot(normalize(vViewPosition), normal))), 2.5));' : '') +
           // Glitter: tiny frost sparkles that shift as the view turns (Frozen Hollows).

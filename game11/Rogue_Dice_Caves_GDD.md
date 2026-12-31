@@ -672,11 +672,13 @@ Magical caves: beautiful and mysterious rather than dark and frightening. Monste
 Each cave is built from its own seed, so it always looks the same when revisited.
 
 - **Shell:** a rounded chamber deformed with layered noise, with generated color and normal detail.
-- **Passages:** dark tunnel mouths with soft light from inside. In portrait format the horizontal field of view is narrow (about 47° at a 75° vertical field of view). Side passages therefore open in the far part of the side walls and turn toward the camera, so both stay visible at 9:16.
+- **Passages:** dark tunnel mouths with a glimpse of what grows inside. In portrait format the horizontal field of view is narrow (about 47° at a 75° vertical field of view). Side passages therefore open in the far part of the side walls and turn toward the camera, so both stay visible at 9:16.
 - **Crystals:** clusters of 3–12 prisms with an inner glow, a gentle pulse and colored light on nearby rock.
 - **Floor:** scattered stones, gravel, stalagmites, and sometimes a shallow pool with reflections.
 - **Ceiling:** stalactites and hanging roots or icicles, depending on the biome.
 - **Air:** mist, floating dust and slow light rays.
+- **Inside the passages:** crystals, mushrooms, lava cracks or ice and icicles along the tunnel walls, with thin mist between them. The mouth itself stays dark so a way out is easy to spot, the walls behind it are lit, and the far end is lost in the dark. The middle stays free for the flight and for the eyes of waiting monsters.
+- **Small creatures:** moths circle the crystals (Crystal Caves); fireflies light up and go out, and glowing snails crawl over the mushroom caps (Mushroom Grottoes); two or three salamanders run and rest on the floor (Ember Depths); ice butterflies fly and settle with slowly opening wings (Frozen Hollows). They are decoration only. They flee when a battle begins, a bomb or smoke bomb goes off, or the treasure cave's wall falls; snails hide in their shells. They stay away during the battle and come back one after another 7–13 seconds later.
 - **Variation:** size, height, crystal density, main color and one possible landmark, such as a giant crystal, a small waterfall or ancient ruins. A waterfall always lands in a pool with a shore of rounded stones; rings, foam and drops spread from the spot where it lands. In the Ember Depths it is a lava fall into a lava pool, in the Frozen Hollows a frozen fall on a sheet of ice.
 
 ### 10.3 Biomes
@@ -766,6 +768,24 @@ How the cards of a strike are used, for the player and the enemy alike, right be
 A side with Block uses its cards in the Block phase, because that is when they first act. A side that falls before its cards act never uses them. With reduced motion the cards shine and fade where they lie, 1.1 s.
 
 **Shield clash** (`js/ui/shieldClash.js`), once the cards are gone, 2.8 s: the player's blue steel shield and the enemy's red one appear on their own sides with their power on them, draw back and ram each other with a flash, sparks and a ring of light. Both numbers run down, both shields crack, the weaker one bursts into pieces. The stronger one stands for a moment with what is left, then spins into a monster or into the player and bursts there. While the dice are being placed, a line under the player's cards already shows the damage the clash will deal, and the heart shows the damage it will cost. With reduced motion the shields stand side by side, the numbers change and what is broken fades.
+
+**The light of a fight** (`js/render/fightLight.js`): when a battle starts, the cave dims within 1.5 s and its lamps come up again at the monsters, in one of eight schemes. The last four schemes are not used again, so battles in a row look different. Afterwards the light of the cave returns in about a second.
+
+| Scheme | What the player sees |
+|---|---|
+| Spotlight | One pale light from above, the rest of the cave in the dark |
+| Two colors | A light from each side: the cave's color, and one that is rare in this biome |
+| Backlight | A strong light behind the monsters and a glowing back wall |
+| Torch | Warm, flickering light from the player's side |
+| Circling lights | Two colored lights go around the monsters |
+| Light from the floor | Light from below, shadows point up |
+| Storm | Cold and grey, with soft lightning every few seconds |
+| Heartbeat | A red light beats, faster when one side has little health left |
+
+- **Bosses have their own:** the Stone Golem turns the cave to glowing orange, the Deep Spirit to violet and sea green. The color grows stronger as the boss loses health.
+- **Hits flash on the walls:** gold or pink for the player's damage, red for damage to the player, blue for Block, white for a defeated monster and for the shield clash. A stronger hit is brighter and lasts longer.
+- **Pale monsters get less light**, so they do not turn white, and each biome has its own strength of light.
+- With reduced motion the lights stand still, do not flicker, and flashes are much softer.
 
 ### 11.5 Teaching the player
 
@@ -931,7 +951,7 @@ The first version is in English. All text is stored in `src/i18n/en.js`. A new l
 - Target: 60 frames per second on a mid-range phone, never below 30.
 - Only the current cave and its neighbors are kept in memory.
 - Stones, crystals and mushrooms use instancing.
-- No more than 4 dynamic lights per cave. The rest of the glow comes from emissive materials.
+- No more than 4 dynamic lights per cave. The rest of the glow comes from emissive materials. A fight borrows the cave's three lamps instead of adding its own.
 - Three quality levels control resolution, particles, shadows and bloom. The game lowers quality automatically if the frame rate drops.
 - Every style sheet and script in `index.html` is linked with a code of its content, so a phone never runs new scripts with an old style sheet from its memory. `labs/tests/stamp.js` writes the codes.
 - A style sheet that a weak connection loses is asked for again until it is here (`index.html`).

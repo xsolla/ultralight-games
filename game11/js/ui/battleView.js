@@ -84,6 +84,8 @@
       const shape = this.view.shape, n = this.b.s.foe.units.length;
       let env = null;
       for (const m of this.view.envMaterials) if (m.envMap) { env = m.envMap; break; }
+      this.view.critters.scare({ x: 0, y: 0.8, z: -2.4 }, true);   // small animals keep out of a fight
+      this.cr.fight.begin({ seed: o.seed, enemy: o.enemy, scheme: o.light });
       this.monsters = scene ? scene.monsters : SPOTS[n].map(([x, z], i) => {
         const m = RDC.Monsters.create(o.enemy, { parent: this.view.group, position: new THREE.Vector3(x, shape.floorAt(x, z) || 0, z), faceTo: shape.cam,
           biome: this.view.biome, theme: this.view.theme, seed: o.seed, index: i, envMap: env, floorAt: shape.floorAt, camera: this.cr.camera, quality: this.cr.quality, onScreenHit: h => { this.glass.hit(h); if (h.crack) RDC.sfx('glass_crack'); } });
@@ -114,7 +116,11 @@
       if (this.bolt) this.bolt.removeFromParent();
       this.over.innerHTML = '';
       this.flash.className = '';
+      this.cr.fight.end();
     }
+
+    // Light bursts on the walls. A stronger hit is brighter and longer.
+    glow(p, color, power, sec) { this.cr.fight.flash({ p, color, power, sec }); }
 
     close() {
       this.stop();
@@ -143,6 +149,8 @@
       for (const w of this.tweens.slice()) { w.t += d; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { this.tweens.splice(this.tweens.indexOf(w), 1); w.r(); } }
       for (const m of this.monsters) m.update(d);
       if (this.dice) this.dice.update(d);
+      const units = this.b.s.foe.units, sum = (l) => l.reduce((a, v) => a + v, 0);
+      this.cr.fight.mood(this.vis.me / this.b.s.player.max, sum(this.vis.hp) / sum(units.map(u => u.max)));
       this.glass.update(d);
       this.updateShields(d);
       this.easeBars(d);
@@ -385,6 +393,7 @@
       await this.wait(c.hit);
       RDC.sfx('shield_clash');
       if (!this.cr.calm) this.glass.kick(0.9);
+      this.glow({ x: 0, y: 1.6, z: -0.6 }, '#cfe2ff', 1.1, 0.8);
       this.vis.block = e.winner === 'player' ? e.left : 0; this.vis.foeBlock = e.winner === 'enemy' ? e.left : 0; this.drawBars();
       if (e.winner) {
         await this.wait(c.land - c.hit);
@@ -419,6 +428,11 @@
       m.play(e.dead ? 'death' : e.damage ? 'hit' : 'block');
       if (e.damage) { if (e.damage >= 10) RDC.sfx('hit_heavy'); else RDC.sfx('hit_light'); }
       if (e.dead) RDC.sfx('monster_death');
+      const at = m.tapCenter();
+      at.z += 0.7; at.y += 0.35;   // in front of the monster, so it is lit too
+      if (e.dead) this.glow(at, '#fff0c8', 1.3, 1.0);
+      else if (e.damage) this.glow(at, e.src === 'base' ? '#ffb65a' : e.src === 'reflect' ? '#8cc4ff' : '#ff8ad8', Math.min(1.2, 0.4 + e.damage / 14), Math.min(0.8, 0.4 + e.damage / 40));
+      else this.glow(at, '#6aa8ff', 0.4, 0.4);
       if (e.absorbed) this.shield(e.unit, e.block + e.absorbed, e.block);
       // Beside the shield, on the side with more room.
       const side = this.screen(m.tapCenter()).x > this.frame.clientWidth * 0.6 ? -3.6 : 3.6;
@@ -449,6 +463,7 @@
       this.flash.className = ''; void this.flash.offsetWidth;
       this.flash.className = e.damage ? 'hurt' : 'guard';
       this.glass.kick(e.damage ? Math.min(1.6, 0.5 + e.damage / 10) : 0.3);
+      this.glow({ x: 0, y: 1.7, z: 1.2 }, e.damage ? '#ff3a30' : '#5a9cff', e.damage ? Math.min(1.2, 0.45 + e.damage / 16) : 0.45, e.damage ? 0.6 : 0.4);
       if (e.absorbed) this.shield('me', e.block + e.absorbed, e.block);
       if (e.damage) this.number('−' + e.damage, 'hurt big', 'me', e.absorbed ? 7.6 : 0);
       this.drawBars();

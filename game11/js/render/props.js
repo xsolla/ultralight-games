@@ -219,6 +219,7 @@
       lists.core.push({ p: base.clone().addScaledVector(dir, 0.02 * L), q, s: new THREE.Vector3(r * 0.5, L * 0.88, r * 0.5), c: c.clone().lerp(new THREE.Color(0xffffff), 0.35) });
       biggest = Math.max(biggest, L);
     }
+    if (n.y > 0.4) ctx.solids.push({ x: at.x, z: at.z, r: size * 0.5 });
     const center = vec(at).addScaledVector(main, size * 0.45);
     if (!biggest) return 0;   // every crystal of it would hide a way
     const strength = Math.min(2.2, 0.25 + count * size * 0.12) * (opts && opts.glowMul ? opts.glowMul : 1);
@@ -327,6 +328,7 @@
       const fy = shape.floorAt(pt.x, pt.z);
       if (fy === null) continue;
       const c = cols.dark.clone().lerp(cols.light, 0.25 + 0.5 * shade).lerp(cols.sand, 0.2);
+      if (s > 0.09) ctx.solids.push({ x: pt.x, z: pt.z, r: s * 1.2 });
       groups[v].push({
         p: new THREE.Vector3(pt.x, fy + s * 0.25, pt.z),
         q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rng.range(-0.25, 0.25), yaw, rng.range(-0.25, 0.25))),
@@ -373,6 +375,7 @@
       if (rules.inPool(pt.x, pt.z, 0.3) || rules.nearCamera(pt.x, pt.z, 1.6)) continue;
       const fy = shape.floorAt(pt.x, pt.z);
       if (fy === null) continue;
+      ctx.solids.push({ x: pt.x, z: pt.z, r: w * hgt * 0.9 + 0.08 });
       up.push({
         p: new THREE.Vector3(pt.x, fy - 0.05, pt.z),
         q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rng.range(-0.08, 0.08), rng.range(0, 6.28), rng.range(-0.08, 0.08))),
@@ -566,7 +569,7 @@
       fragmentShader: `
         uniform sampler2D uMap; uniform vec3 uColor; varying float vA;
         void main(){
-          gl_FragColor = vec4(uColor, texture2D(uMap, gl_PointCoord).r * vA);
+          gl_FragColor = vec4(uColor, texture2D(uMap, gl_PointCoord).a * vA);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -648,7 +651,7 @@
   }
 
   RDC.Props = {
-    makeRules, crystals, giantCrystal, buildCrystalMeshes, stones, spikes, pool, poolStones, fallPath, waterfall, ruins,
+    addCluster, makeRules, crystals, giantCrystal, buildCrystalMeshes, stones, spikes, pool, poolStones, fallPath, waterfall, ruins,
     geometry: { crystalGeometry, stoneGeometry, spikeGeometry },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

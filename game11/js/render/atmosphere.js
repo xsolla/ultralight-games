@@ -189,12 +189,12 @@
       const path = s.fullPath;
       // A point about 4 m past the mouth.
       const a = path[2], b = path[3];
-      const p = new THREE.Vector3(a.x + (b.x - a.x) * 0.6, a.y + 0.25, a.z + (b.z - a.z) * 0.6);
+      const p = new THREE.Vector3(a.x + (b.x - a.x) * 0.9, a.y + 0.25, a.z + (b.z - a.z) * 0.9);
       const mat = new THREE.SpriteMaterial({ map: RDC.Mat.glowTexture(), color: color.clone().multiplyScalar(0.9),
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0.28 });
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0.07 });
       const spr = new THREE.Sprite(mat);
       spr.position.copy(p);
-      spr.scale.set(1.8, 1.8, 1);
+      spr.scale.set(2.6, 2.6, 1);
       spr.renderOrder = 8;
       ctx.group.add(spr);
       ctx.disposables.push(mat);

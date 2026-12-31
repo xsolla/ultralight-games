@@ -38,6 +38,7 @@
 
       this.bloom = new RDC.Bloom(this.renderer);
       this.view = null;
+      this.fight = new RDC.FightLight(this);   // borrows the lights during a battle
       this.quality = 'high';
       this.cssW = 1; this.cssH = 1;
       // Camera pose in cave space: yaw 0 looks along -Z.
@@ -87,12 +88,21 @@
       if (!view) return;
       this.scene.add(view.group);
       const b = view.biome;
+      RDC.Mat.shared.uGlowTint.value.setRGB(1, 1, 1);
       this.scene.fog.color.set(b.fog);
       this.scene.background.set(b.fog);
+      if (this.bloom) this.bloom.haze = b.haze || 0;
+      this.caveLights(view);
+      if (view.dustMaterial) view.dustMaterial.uniforms.uScale.value = this.renderer.getPixelRatio() * this.cssH / 900;
+      if (!view.envReady) this.captureEnv(view);
+    }
+
+    // The cave's own light.
+    caveLights(view) {
+      const b = view.biome;
       this.hemi.color.set(b.hemiSky);
       this.hemi.groundColor.set(b.hemiGround);
       this.hemi.intensity = b.hemiIntensity;
-      if (this.bloom) this.bloom.haze = b.haze || 0;
       for (let i = 0; i < 3; i++) {
         const l = this.points[i], s = view.lights[i];
         if (s) {
@@ -106,8 +116,6 @@
           l.userData.base = 0; l.intensity = 0;
         }
       }
-      if (view.dustMaterial) view.dustMaterial.uniforms.uScale.value = this.renderer.getPixelRatio() * this.cssH / 900;
-      if (!view.envReady) this.captureEnv(view);
     }
 
     // One reflection map per cave, from the pool (or the middle of the chamber).
@@ -164,6 +172,7 @@
         if (!l.userData.base) continue;
         l.intensity = l.userData.base * (0.9 + 0.1 * Math.sin(this.time * 1.3 + l.userData.phase));
       }
+      this.fight.update(dt);
       if (this.view) this.view.update(this.time);
       if (this.idle) {
         let d = this.targetYaw - this.pose.yaw;

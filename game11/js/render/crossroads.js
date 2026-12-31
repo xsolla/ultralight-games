@@ -93,6 +93,7 @@
     }
 
     open(sec) {
+      if (sec > 0 && !this.sec) this.view.critters.scare({ x: 0, y: 1, z: -4 }, true);
       this.sec = sec;
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), size = new THREE.Vector3();
       this.ways.forEach((w, i) => {

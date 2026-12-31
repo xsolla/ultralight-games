@@ -302,8 +302,9 @@
     }
     // The walls changed: build the cave again and keep looking the same way.
     rebuild() {
-      const f = this.facing, pitch = this.cr.pose.pitch;
+      const f = this.facing, pitch = this.cr.pose.pitch, was = this.cr.view.critters;
       this.enter(this.getView());
+      this.cr.view.critters.like(was);
       this.cr.resetPose();
       this.facing = f; this.cr.pose.yaw = this.cr.targetYaw = YAW[f]; this.cr.pose.pitch = pitch;
       this.settle(); this.draw();
@@ -311,8 +312,9 @@
 
     // The same in the middle of an explosion: the player keeps standing where he is.
     swapWall() {
-      const p = Object.assign({}, this.cr.pose), yaw = this.cr.targetYaw, f = this.facing, step = this.step;
+      const p = Object.assign({}, this.cr.pose), yaw = this.cr.targetYaw, f = this.facing, step = this.step, was = this.cr.view.critters;
       this.enter(this.getView());
+      this.cr.view.critters.like(was);
       Object.assign(this.cr.pose, p); this.cr.targetYaw = yaw; this.facing = f; this.step = step;
       this.settle(); this.draw();
     }
@@ -436,7 +438,7 @@
       await this.busy(async () => {
         this.aim = null; this.face(0);
         const icon = this.slotsEl.children[item].querySelector('svg'); if (icon) icon.remove();   // it has left the hand
-        this.fx.smoke({ pop: () => RDC.sfx('smoke') });
+        this.fx.smoke({ pop: () => { RDC.sfx('smoke'); this.cr.view.critters.scare({ x: 0, y: 0.5, z: -1.5 }); } });
         await this.wait(RDC.CaveFx.POP + 0.45);
         // The monsters strike blindly into the cloud.
         if (!back) { for (const m of this.monsters) m.play('attack'); await this.wait(0.55); }
@@ -460,7 +462,7 @@
         const next = this.getView();
         this.cr.warm(next); this.cr.setView(next); this.cr.setView(was);
         if (was.ctx.states) was.ctx.states.bombGlow = true;   // light in the cracks while the fuse burns
-        this.fx.bomb({ slot: side, small, boom: () => { RDC.sfx('bomb'); this.burst('boom'); this.swapWall(); } });
+        this.fx.bomb({ slot: side, small, boom: () => { RDC.sfx('bomb'); this.burst('boom'); this.swapWall(); this.cr.view.critters.scare(p); } });
         this.draw();
         await this.wait(RDC.CaveFx.BOOM + 1.5);
         this.step = null;
@@ -501,6 +503,7 @@
         const r = await new Promise(done => this.battle.start({ seed: RDC.randomSeed(), enemy: en.id, count: en.count, level: s.lab.level,
           deck: this.last.deck, gear: { weapon: s.weapon, armor: s.armor }, hp: s.hp, scene: { view: this.cr.view, monsters: this.monsters }, onEnd: done }));
         this.fighting = false; this.facing = 0;
+        this.cr.view.critters.calm();
         if (this.o.onFight) this.o.onFight(false);
         const was = s.hp;
         e.fight(r.won, was - r.hp);

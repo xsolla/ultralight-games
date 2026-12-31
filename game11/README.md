@@ -167,11 +167,14 @@ the target. Tap the cave to speed up what is playing.
 URL options: `enemy=slime n=2 level=1 deck=starter|strong|legendary|random`
 (or 12 card ids: `deck=A01,A02,…`) `weapon=dagger armor=vest seed=123 biome=ember
 quality=high start=1`. For screenshots: `auto=1` (cards are chosen), `auto=2`
-(everything is), `place=1` (dice are placed), `first=player|enemy`, `t=6`, `hold=1`.
+(everything is), `place=1` (dice are placed), `first=player|enemy`, `t=6`, `hold=1`,
+`light=spot|duel|back|torch|orbit|floor|storm|heart|golem|spirit` (the light of the fight).
 
 Tests:
 - `node labs/tests/battle-test.js` checks every card, every piece of gear, the
   round flow and 400 random battles; add `sim` for battle length and win rates.
+- `node labs/tests/critter-test.js [caves]` checks the small creatures (never in the rock, flee, come back) and that nothing blocks the way through the tunnels.
+- `node labs/tests/fight-light-test.js [caves]` checks the light of a fight: every scheme in every biome, the change there and back, the flashes of hits, reduced motion.
 - `node labs/tests/clash-test.js <folder> [wide] [calm]` checks and pictures the shield clash: stronger, weaker, equal, and a kill.
 - `node labs/tests/battle-ui-test.js <folder>` plays a battle in Edge by touch.
 - `node labs/tests/balance-sim.js [N] [levels] [grow|starter|both]` plays N whole labyrinths per level
@@ -234,6 +237,9 @@ left within reach. Slipping past monsters with a smoke bomb never takes the last
 - `js/render/caveShape.js` — cave layout as a distance field (no three.js)
 - `js/render/surfaceNets.js` — field to mesh (no three.js)
 - `js/render` — materials, decoration, atmosphere, game states, bloom, renderer, flight
+- `js/render/tunnels.js` — what grows and glows inside the open passages, and their mist
+- `js/render/critters.js` — small creatures: moths, fireflies, snails, salamanders and ice butterflies; `view.critters.scare(from, hold)` and `calm()`
+- `js/render/fightLight.js` — the light of a fight: eight schemes, two more for the bosses, and flashes of hits; `cr.fight.begin()`, `flash()`, `end()`
 - `js/render/flora.js` — mushrooms, roots and spores for the Mushroom Grottoes
 - `js/render/props.js` — crystals, stones, stalagmites, pools, and the landmarks: giant crystal, ruins, and the waterfall with its pool of round stones (`poolStones`, used by the lava fall and the frozen fall too)
 - `js/render/ember.js` — lava pool, lava streams, lava veins on the walls, hot glowing stones and sparks for the Ember Depths

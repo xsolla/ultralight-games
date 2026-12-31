@@ -3,6 +3,7 @@
  *   weapon=dagger armor=vest seed=123 biome=ember quality=high start=1 (skip the setup)
  * For screenshots: auto=1 (cards are chosen), auto=2 (everything is), place=1 (dice are put on
  *   cards but not confirmed), first=player|enemy, t=6 (fast-forward), hold=1 (then freeze),
+ *   light=duel (the light of the fight, a name from js/render/fightLight.js),
  *   shield=foe|me at=0.4 (stop earlier, 0.4 s after the first such shield appears) */
 (function () {
   'use strict';
@@ -46,7 +47,7 @@
 
   function begin(seed) {
     $('setup').hidden = true;
-    view.start({ seed: seed || 1 + Math.floor(Math.random() * 999999), enemy: $('enemy').value, count: +$('count').value, level: +$('level').value, biome: params.get('biome'),
+    view.start({ seed: seed || 1 + Math.floor(Math.random() * 999999), enemy: $('enemy').value, count: +$('count').value, level: +$('level').value, biome: params.get('biome'), light: params.get('light'),
       deck: deck(params.get('deck') && !DECKS[params.get('deck')] && $('deck').value === 'starter' ? params.get('deck') : $('deck').value), gear: { weapon: $('weapon').value || null, armor: $('armor').value || null } });
   }
   $('go').addEventListener('click', () => begin());
@@ -77,7 +78,7 @@
         const ch = new MessageChannel(), tick = () => new Promise((r) => { ch.port1.onmessage = r; ch.port2.postMessage(0); });
         const want = params.get('shield'), at = +params.get('at') || 0;
         const seen = () => want && Object.values(view.shields).some(s => (s.where === 'me') === (want === 'me') && s.age >= at);
-        for (let i = 0; i < skip * 30 && !seen(); i++) { view.update(1 / 30); cr.time += 1 / 30; cr.applyPose(); cr.camera.updateMatrixWorld(); await tick(); }
+        for (let i = 0; i < skip * 30 && !seen(); i++) { view.update(1 / 30); cr.time += 1 / 30; cr.fight.update(1 / 30); cr.applyPose(); cr.camera.updateMatrixWorld(); await tick(); }
         hold = params.get('hold') === '1';
       }
     }

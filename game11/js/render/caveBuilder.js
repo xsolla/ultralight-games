@@ -8,6 +8,7 @@
  *   lights     up to 3 point light settings for the renderer
  *   envMaterials materials that want the cave's reflection map
  *   doors      { slot: { total, open(sec), ... } }, see door() in gameStates.js
+ *   critters   the small creatures, see critters.js
  *   update(t)  animation
  *   dispose()
  */
@@ -33,19 +34,20 @@
     group.name = 'cave-' + seed;
     const ctx = {
       seed, biome, theme, shape, group, quality: opts.quality || 'high',
-      disposables: [], updaters: [], glowSources: [], lights: [], envMaterials: [],
+      disposables: [], updaters: [], glowSources: [], lights: [], envMaterials: [], solids: [],   // solids: { x, z, r } things on the floor that small animals walk around
       rules: RDC.Props.makeRules(shape), landmarkPlaced: null, states: null,
     };
 
     // Decoration first, so every glow source is known before the rock is lit.
     const lists = RDC.Props.crystals(ctx);
     if (shape.landmark === 'giantCrystal') RDC.Props.giantCrystal(ctx, lists);
-    RDC.Props.buildCrystalMeshes(ctx, lists);
     if (biome.decor === 'mushroom') {
       RDC.Flora.mushrooms(ctx);
       if (shape.landmark === 'giantMushroom') RDC.Flora.giantMushroom(ctx);
-      RDC.Flora.buildMushroomMeshes(ctx);
     }
+    RDC.Tunnels.fill(ctx, lists);
+    RDC.Props.buildCrystalMeshes(ctx, lists);
+    RDC.Flora.buildMushroomMeshes(ctx);
     RDC.Props.stones(ctx);
     RDC.Props.spikes(ctx);
     if (biome.roots) RDC.Flora.roots(ctx);
@@ -66,6 +68,7 @@
     if (biome.snow) RDC.Frozen.snowfall(ctx);
     RDC.Atmosphere.rays(ctx);
     RDC.GameStates.apply(ctx, Object.assign({}, st, { doors }));
+    const critters = RDC.Critters.make(ctx);
     // Light of the caves behind the three ways.
     if (opts.fork && opts.fork.ways) shape.fork.forEach((w, i) => ctx.glowSources.push({ p: new THREE.Vector3(w.mouth.x + w.mouthDir.x * 0.7, 1.1, w.mouth.z + w.mouthDir.z * 0.7),
       color: new THREE.Color(RDC.BIOMES[opts.fork.ways[i]].tunnelGlow), intensity: 1.1, radius: 1.5, tunnel: true }));
@@ -89,6 +92,7 @@
         fieldMs: Math.round(t1 - t0), propsMs: Math.round(t2 - t1), rockMs: Math.round(t3 - t2),
         totalMs: Math.round(t3 - t0), vertices: rockMesh.geometry.attributes.position.count,
       },
+      critters,
       update(t) { for (const u of ctx.updaters) u(t); },
       dispose() {
         for (const d of ctx.disposables) if (d && d.dispose) d.dispose();
@@ -185,7 +189,7 @@
       }
       // Tunnels fade into darkness.
       const dark = smoothstep(0.0, 2.4, shape.chamberDist(x, y, z));
-      col.multiplyScalar((1 - 0.9 * dark) * ao);
+      col.multiplyScalar((1 - 0.88 * dark) * ao);
       colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
 
       // Light thrown on the rock by crystals and other glowing things.
@@ -197,7 +201,7 @@
         const ndl = Math.max(0, (dx * nx + dy * ny + dz * nz) / d) * 0.85 + 0.15;
         const q = d / s.radius;
         let a = s.intensity * ndl / (1 + q * q * q);
-        a *= s.tunnel ? 0.5 : 1 - 0.85 * dark;
+        a *= s.deep ? 1 : s.tunnel ? 0.5 : 1 - 0.85 * dark;
         gr += s.color.r * a; gg += s.color.g * a; gb += s.color.b * a;
       }
       const gk = 0.13 * Math.sqrt(ao) * (biome.rockGlow || 1);

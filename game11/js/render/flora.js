@@ -47,7 +47,7 @@
   function capGeometry(seed) {
     const n = new RDC.Noise3(seed);
     const prof = [[0.0, 0.56], [0.3, 0.53], [0.58, 0.44], [0.8, 0.3], [0.95, 0.13], [1.0, 0.03], [0.96, -0.03], [0.86, -0.02]];
-    const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 20);
+    const g = new THREE.LatheGeometry(prof.reverse().map(([r, y]) => new THREE.Vector2(r, y)), 20);   // from the lip up, or the cap is inside out
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -469,5 +469,5 @@
     ctx.disposables.push(geom, mat);
   }
 
-  RDC.Flora = { mushrooms, giantMushroom, buildMushroomMeshes, roots, spores };
+  RDC.Flora = { lists, palette, addMushroom, addWallMushroom, mushrooms, giantMushroom, buildMushroomMeshes, roots, spores };
 })(typeof window !== 'undefined' ? window : globalThis);

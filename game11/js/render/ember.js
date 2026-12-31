@@ -348,7 +348,12 @@
       }
       if (any) made++;
     }
-    if (!buf.pos.length) return;
+    if (buf.pos.length) veinMesh(ctx, buf);
+  }
+
+  // Glowing ribbons on the rock from a list made with addVeinRibbon.
+  function veinMesh(ctx, buf) {
+    const { biome } = ctx;
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
     geom.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
@@ -457,6 +462,7 @@
         s: new THREE.Vector3(s * 1.2, s * 0.75, s), c: dark.clone().multiplyScalar(0.6) });
       ctx.glowSources.push({ p: p.clone().add(new THREE.Vector3(0, s, 0)), color, intensity: 0.5 + s * 1.5, radius: 0.6 + s * 1.5 });
       spots(ctx).push(p.clone());
+      ctx.solids.push({ x: pt.x, z: pt.z, r: s * 1.1 });
     }
     if (!items.length) return;
     const mat = hotStoneMaterial(biome);
@@ -470,5 +476,5 @@
 
   function vec(o) { return new THREE.Vector3(o.x, o.y, o.z); }
 
-  RDC.Ember = { lavaPool, lavaStreams, sparks, wallVeins, hotStones, lavaMaterial };
+  RDC.Ember = { addVeinRibbon, veinMesh, lavaPool, lavaStreams, sparks, wallVeins, hotStones, lavaMaterial };
 })(typeof window !== 'undefined' ? window : globalThis);

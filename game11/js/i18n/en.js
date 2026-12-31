@@ -140,7 +140,7 @@
     'deck.pickNew': 'Choose its replacement below', 'deck.pickOld': 'Choose which deck card it replaces', 'deck.allIn': 'All your copies are in the deck', 'deck.swapped': '{a} is in, {b} is out', 'deck.same': 'This card is already there',
     'deck.no.attack': 'The deck needs at least one attack Base', 'deck.no.none': 'All copies of {a} are in the deck', 'deck.no.type': 'A Base replaces a Base, a Modifier replaces a Modifier',
     'title.settings': 'Settings', 'title.quality': 'Graphics quality', 'quality.auto': 'Auto', 'quality.low': 'Low', 'quality.medium': 'Medium', 'quality.high': 'High',
-    'title.calm': 'Reduced motion', 'title.calmHint': 'No camera sway or shaking', 'title.reset': 'Reset the game',
+    'title.calm': 'Reduced motion', 'title.calmHint': 'No camera sway, shaking or flickering light', 'title.reset': 'Reset the game',
     'title.hints': 'Hints', 'title.hintsHint': 'Short tips on level 1, each shown once',
     'title.sound': 'Sound', 'sound.on': 'All', 'sound.musicoff': 'No music', 'sound.off': 'Off',
     'title.progress': 'Your progress', 'title.export': 'Save to a file', 'title.import': 'Load from a file', 'title.exported': 'Look for {a} in your downloads', 'title.badFile': 'This file is not a saved game',
