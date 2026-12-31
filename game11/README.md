@@ -61,6 +61,9 @@ To replace a sound, put another file under the same name. Volumes are in `js/aud
 - `node labs/tests/door-test.js <folder> [level] [ahead|right|left] [wide] [gpu]` opens a door step by step and takes pictures.
 - `node labs/tests/fx-test.js <folder> [bomb|charge|smoke|run] [ahead|right|left] [biome] [wide] [low] [calm] [soft]` sets off a bomb, a small charge or a smoke bomb (`smoke` goes back, `run` breaks through) step by step, checks that nothing is left of it and takes pictures.
 - `node labs/tests/chest-test.js <folder> [level]` checks the treasure chest and pictures all its color sets, closed and open.
+- `node labs/tests/stamp.js` gives every style sheet and script in `index.html` the code of its content (`?v=1a2b3c4d`).
+  **Run it after changing anything in `css/`, `js/` or `lib/`, before publishing.** Without it a phone may keep an old
+  style sheet and run new scripts with it. `battle-test.js` fails while a code is out of date.
 - `node labs/tests/wind-test.js <folder> [wide] [calm] [low]` plays a round step by step and checks how the cards of both sides are used: shine, wind, then the effects. Takes pictures.
 - `node labs/tests/gear-test.js <folder> [biome] [low] [id]` pictures all weapons and armor: on the floor as the player sees them, and from near on every side. With an id it shows that one large.
 - `node labs/tests/sound-info.js <file or folder>` measures length, silence at the start and loudness.

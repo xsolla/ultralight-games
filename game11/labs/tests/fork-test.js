@@ -72,6 +72,14 @@ const check = (what, ok, info) => { done++; if (!ok) bad++; console.log(ok ? 'ok
     const labels = await js('return [...document.querySelectorAll(".fk-way")].map(b => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; });');
     check('the labels fit and do not touch', labels.every((r, i) => r[0] >= 0 && r[1] <= (wide ? 1366 : 390) && r[3] <= (wide ? 768 : 844) && (!i || r[0] >= labels[i - 1][1] + 2)), labels);
 
+    // --- A style sheet got lost on the way (a real phone, a weak network): it is asked for again ---
+    const look = () => js('const s = getComputedStyle(F.ui), r = [...document.querySelectorAll(".fk-way")].map(b => b.getBoundingClientRect()); return s.position + " " + r.every(q => q.left >= 0 && q.right <= innerWidth);');
+    await send('Network.enable'); await send('Network.setBlockedURLs', { urls: ['*cards.css*'] });
+    await load(); await until('F.on'); await step(6); await shot('4-lost-style'); check('without its style sheet the choice is bare', await look() !== 'absolute true', await look());
+    await send('Network.setBlockedURLs', { urls: [] });
+    check('the lost style sheet comes by itself', await until('getComputedStyle(F.ui).position === "absolute"')); await nap(700); await shot('4-style-back'); check('and the choice is right again', await look() === 'absolute true', await look());
+    check('the sheets keep their order', (await js('return [...document.querySelectorAll("link")].map(l => l.href.match(/(\\w+)\\.css/)[1]).join()')) === 'lab,battle,explore,title,cards');
+
     // --- Reload at every moment ---
     await load(); check('a reload keeps the choice', await js('return F.on && F.phase === "open" && !T.on && !P.on')); await step(3.4);
     const want = await js('return d.fork.ways[2]'), hole = await js('const s = F.screen(F.scene.ways[2].at); const r = document.querySelector("#frame").getBoundingClientRect(); return [s.x + r.left, s.y + r.top];');

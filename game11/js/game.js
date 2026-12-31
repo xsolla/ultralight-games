@@ -56,7 +56,7 @@
   function enter(o) {
     game.ui.hidden = false;
     game.start(o);
-    RDC.Music.travel(game.e.s.lab.biome);
+    if (!game.fighting) RDC.Music.travel(game.e.s.lab.biome);   // a saved place beside an elite: the battle and its music have begun
     title.hide();
     fade.style.opacity = '1'; fadeIn = 0.45;
   }

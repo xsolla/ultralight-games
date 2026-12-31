@@ -77,6 +77,11 @@ const check = (what, ok, info) => { done++; if (!ok) bad++; console.log(ok ? 'ok
     await js('v.o.onMenu();'); await only('title');
     await js('T.o.onPlay(1);'); await nap(300); check('a new labyrinth starts the travel music anew', await place('crystal.travel') < 2, await place('crystal.travel')); await only('crystal.travel');
 
+    // --- A saved place in the cave of an elite: it attacks at once ---
+    await js('e.cave().enemy = { id: "golem", count: 1, elite: true }; v.o.onChange(e); v.o.onMenu();'); await only('title');
+    await load(); await press('.tt-main'); await until('v.fighting'); check('an elite in a restored labyrinth brings the fight music', await js('return M.now') === 'crystal.fight', await js('return M.now')); await only('crystal.fight');
+    await js('const b = v.battle; b.close(); b.last.onEnd({ won: true, hp: 88, rounds: 1, bar: b.blood.rect(b.hpEl) });'); await only('crystal.travel');
+
     // --- The treasure ---
     await js('M.live["crystal.travel"].a.currentTime = 80;');
     const chest = 'window.__first = null; const pl = M.treasure; M.treasure = () => { const r = pl(); window.__first = M.live.treasure.a.volume; M.treasure = pl; return r; }; e.s.at = e.s.lab.treasure; e.cave().enemy = null; e.cave().things = []; for (const c of e.s.lab.caves) e.s.seen[c.id] = true; v.enter(v.getView()); v.draw(); v.chest();';

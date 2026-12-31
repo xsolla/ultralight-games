@@ -784,7 +784,7 @@ The files are in `assets/bgm`. Which file plays where, and the volumes, are in `
 
 - Tracks change with a short cross-fade (0.8 seconds), and every track repeats when it ends.
 - The exploring music keeps its place during a battle and goes on from there. It starts anew in a new labyrinth.
-- Battle music starts from the beginning when a battle starts, elites included. The standoff keeps the exploring music.
+- Battle music starts from the beginning when a battle starts, elites included, also when a restored labyrinth begins beside an elite. The standoff keeps the exploring music.
 - The treasure music is the exception: it starts at full volume at once and plays one time. If nothing else has started when it ends, the exploring music of the same caves goes on, also at the three ways.
 
 ### 12.2 Sound effects
@@ -920,6 +920,8 @@ The first version is in English. All text is stored in `src/i18n/en.js`. A new l
 - Stones, crystals and mushrooms use instancing.
 - No more than 4 dynamic lights per cave. The rest of the glow comes from emissive materials.
 - Three quality levels control resolution, particles, shadows and bloom. The game lowers quality automatically if the frame rate drops.
+- Every style sheet and script in `index.html` is linked with a code of its content, so a phone never runs new scripts with an old style sheet from its memory. `labs/tests/stamp.js` writes the codes.
+- A style sheet that a weak connection loses is asked for again until it is here (`index.html`).
 
 ---
 

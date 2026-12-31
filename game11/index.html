@@ -5,11 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#060818">
   <title>Rogue Dice Caves</title>
-  <link rel="stylesheet" href="css/lab.css">
-  <link rel="stylesheet" href="css/battle.css">
-  <link rel="stylesheet" href="css/explore.css">
-  <link rel="stylesheet" href="css/title.css">
-  <link rel="stylesheet" href="css/cards.css">
+  <script>
+    // A bad connection can lose one style sheet, and the browser says nothing: its screens are bare text then.
+    // So ask again until it is here, in the same place, because the order of the sheets matters.
+    addEventListener('error', function lost(e) {
+      var old = e.target, tries = (old.tries || 0) + 1;
+      if (old.tagName !== 'LINK' || old.rel !== 'stylesheet') return;
+      setTimeout(function () {
+        var link = old.cloneNode(); link.tries = tries;
+        link.onload = function () { dispatchEvent(new Event('resize')); };
+        old.replaceWith(link);
+      }, Math.min(10000, 500 * tries));
+    }, true);
+  </script>
+  <link rel="stylesheet" href="css/lab.css?v=5c8ee96a">
+  <link rel="stylesheet" href="css/battle.css?v=90c6a252">
+  <link rel="stylesheet" href="css/explore.css?v=140d4730">
+  <link rel="stylesheet" href="css/title.css?v=26369cf3">
+  <link rel="stylesheet" href="css/cards.css?v=65061a83">
 </head>
 <body>
   <div id="app">
@@ -22,71 +35,71 @@
     </main>
   </div>
 
-  <script src="lib/three.min.js"></script>
-  <script src="js/core/rng.js"></script>
-  <script src="js/core/noise.js"></script>
-  <script src="js/audio/sfx.js"></script>
-  <script src="js/audio/music.js"></script>
-  <script src="js/data/cards.js"></script>
-  <script src="js/data/gear.js"></script>
-  <script src="js/data/enemies.js"></script>
-  <script src="js/i18n/en.js"></script>
-  <script src="js/core/collection.js"></script>
-  <script src="js/core/save.js"></script>
-  <script src="js/battle/strike.js"></script>
-  <script src="js/battle/battle.js"></script>
-  <script src="js/battle/ai.js"></script>
-  <script src="js/labyrinth/generator.js"></script>
-  <script src="js/labyrinth/explore.js"></script>
-  <script src="js/render/biomes.js"></script>
-  <script src="js/render/flora.js"></script>
-  <script src="js/render/ember.js"></script>
-  <script src="js/render/frozen.js"></script>
-  <script src="js/render/surfaceNets.js"></script>
-  <script src="js/render/caveShape.js"></script>
-  <script src="js/render/materials.js"></script>
-  <script src="js/render/props.js"></script>
-  <script src="js/render/atmosphere.js"></script>
-  <script src="js/render/gameStates.js"></script>
-  <script src="js/render/chest.js"></script>
-  <script src="js/render/caveBuilder.js"></script>
-  <script src="js/render/gearModels.js"></script>
-  <script src="js/render/caveThings.js"></script>
-  <script src="js/render/crossroads.js"></script>
-  <script src="js/render/postfx.js"></script>
-  <script src="js/render/caveRenderer.js"></script>
-  <script src="js/render/flight.js"></script>
-  <script src="js/render/screenGlass.js"></script>
-  <script src="js/render/caveFx.js"></script>
-  <script src="js/render/dice3d.js"></script>
-  <script src="js/monsters/monsterKit.js"></script>
-  <script src="js/monsters/caveSlime.js"></script>
-  <script src="js/monsters/crystalSpider.js"></script>
-  <script src="js/monsters/stoneGolem.js"></script>
-  <script src="js/monsters/sporePuff.js"></script>
-  <script src="js/monsters/mushroomShaman.js"></script>
-  <script src="js/monsters/emberBat.js"></script>
-  <script src="js/monsters/magmaHound.js"></script>
-  <script src="js/monsters/frostWisp.js"></script>
-  <script src="js/monsters/iceCrab.js"></script>
-  <script src="js/monsters/deepSpirit.js"></script>
-  <script src="js/monsters/crystalLizard.js"></script>
-  <script src="js/monsters/paleWitch.js"></script>
-  <script src="js/monsters/lavaCobra.js"></script>
-  <script src="js/monsters/snowGremlin.js"></script>
-  <script src="js/ui/chrome.js"></script>
-  <script src="js/ui/cardFace.js"></script>
-  <script src="js/ui/hints.js"></script>
-  <script src="js/ui/blood.js"></script>
-  <script src="js/ui/cardWind.js"></script>
-  <script src="js/ui/battleView.js"></script>
-  <script src="js/ui/exploreView.js"></script>
-  <script src="js/ui/stoneText.js"></script>
-  <script src="js/ui/deckView.js"></script>
-  <script src="js/ui/titleGuests.js"></script>
-  <script src="js/ui/titleView.js"></script>
-  <script src="js/ui/prizeView.js"></script>
-  <script src="js/ui/forkView.js"></script>
-  <script src="js/game.js"></script>
+  <script src="lib/three.min.js?v=170c6789"></script>
+  <script src="js/core/rng.js?v=50b030e6"></script>
+  <script src="js/core/noise.js?v=4b7038f2"></script>
+  <script src="js/audio/sfx.js?v=c8cac44d"></script>
+  <script src="js/audio/music.js?v=4236519d"></script>
+  <script src="js/data/cards.js?v=e00245a8"></script>
+  <script src="js/data/gear.js?v=e20bc1a4"></script>
+  <script src="js/data/enemies.js?v=e024336a"></script>
+  <script src="js/i18n/en.js?v=1f3a515c"></script>
+  <script src="js/core/collection.js?v=2381839d"></script>
+  <script src="js/core/save.js?v=eef246db"></script>
+  <script src="js/battle/strike.js?v=f982b122"></script>
+  <script src="js/battle/battle.js?v=8bf893cf"></script>
+  <script src="js/battle/ai.js?v=f2351caa"></script>
+  <script src="js/labyrinth/generator.js?v=56766080"></script>
+  <script src="js/labyrinth/explore.js?v=409723b2"></script>
+  <script src="js/render/biomes.js?v=5806e36c"></script>
+  <script src="js/render/flora.js?v=1b49c91c"></script>
+  <script src="js/render/ember.js?v=b11c8c10"></script>
+  <script src="js/render/frozen.js?v=7fc89d48"></script>
+  <script src="js/render/surfaceNets.js?v=8585ca74"></script>
+  <script src="js/render/caveShape.js?v=3c59a18d"></script>
+  <script src="js/render/materials.js?v=eb0957cb"></script>
+  <script src="js/render/props.js?v=4e89b5fa"></script>
+  <script src="js/render/atmosphere.js?v=59c9128d"></script>
+  <script src="js/render/gameStates.js?v=937d8152"></script>
+  <script src="js/render/chest.js?v=40bc0abf"></script>
+  <script src="js/render/caveBuilder.js?v=619dddb1"></script>
+  <script src="js/render/gearModels.js?v=a32bb1ef"></script>
+  <script src="js/render/caveThings.js?v=4aa581ce"></script>
+  <script src="js/render/crossroads.js?v=fd8525d5"></script>
+  <script src="js/render/postfx.js?v=a94ccc1d"></script>
+  <script src="js/render/caveRenderer.js?v=d4540f51"></script>
+  <script src="js/render/flight.js?v=3340a3f9"></script>
+  <script src="js/render/screenGlass.js?v=7dd9af6c"></script>
+  <script src="js/render/caveFx.js?v=8412976a"></script>
+  <script src="js/render/dice3d.js?v=8fb4f02d"></script>
+  <script src="js/monsters/monsterKit.js?v=ebfd70fc"></script>
+  <script src="js/monsters/caveSlime.js?v=13ef48fd"></script>
+  <script src="js/monsters/crystalSpider.js?v=5bbbd9b8"></script>
+  <script src="js/monsters/stoneGolem.js?v=51cc8bb8"></script>
+  <script src="js/monsters/sporePuff.js?v=96d3fe5d"></script>
+  <script src="js/monsters/mushroomShaman.js?v=685d4e84"></script>
+  <script src="js/monsters/emberBat.js?v=51744f90"></script>
+  <script src="js/monsters/magmaHound.js?v=fc091f34"></script>
+  <script src="js/monsters/frostWisp.js?v=6161c0e2"></script>
+  <script src="js/monsters/iceCrab.js?v=42b563d7"></script>
+  <script src="js/monsters/deepSpirit.js?v=64a1c01a"></script>
+  <script src="js/monsters/crystalLizard.js?v=79708b2e"></script>
+  <script src="js/monsters/paleWitch.js?v=23a9be9c"></script>
+  <script src="js/monsters/lavaCobra.js?v=c0b806c2"></script>
+  <script src="js/monsters/snowGremlin.js?v=d3a240c4"></script>
+  <script src="js/ui/chrome.js?v=6b83b3ca"></script>
+  <script src="js/ui/cardFace.js?v=7d1fb595"></script>
+  <script src="js/ui/hints.js?v=8802df0d"></script>
+  <script src="js/ui/blood.js?v=8ef2c41a"></script>
+  <script src="js/ui/cardWind.js?v=ea000053"></script>
+  <script src="js/ui/battleView.js?v=3a974f5a"></script>
+  <script src="js/ui/exploreView.js?v=d0bb0c7e"></script>
+  <script src="js/ui/stoneText.js?v=3fae8d11"></script>
+  <script src="js/ui/deckView.js?v=e5a8c195"></script>
+  <script src="js/ui/titleGuests.js?v=c27cb215"></script>
+  <script src="js/ui/titleView.js?v=b6a006b8"></script>
+  <script src="js/ui/prizeView.js?v=e98495db"></script>
+  <script src="js/ui/forkView.js?v=51ea573c"></script>
+  <script src="js/game.js?v=fac85dfb"></script>
 </body>
 </html>

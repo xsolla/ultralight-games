@@ -223,6 +223,9 @@ for (let n = 0; n < 400; n++) {
 }
 eq('400 random battles end correctly', broken, 0);
 
+// Not a battle, but this is the test that is always run: phones must not mix old and new files.
+eq('index.html has the codes of the files as they are now (node labs/tests/stamp.js)', require('./stamp.js').stamp(false).join(), '');
+
 console.log(bad ? `${bad} of ${done} checks FAILED` : `all ${done} checks passed`);
 if (bad) process.exitCode = 1;
 
