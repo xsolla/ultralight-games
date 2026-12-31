@@ -184,10 +184,18 @@
       let pz = prng.range(-0.52 * D, -0.12 * D);
       let R = prng.range(1.0, 1.6);
       const hw = halfWidth(pz, 0.3);
+      const pick = (R - 1) / 0.6;   // 0 to 1
       let px = side * Math.max(hw * prng.range(0.5, 0.62), 1.6 + R * 0.75);
       // Keep the pool inside the chamber.
       if (Math.abs(px) + R > hw - 0.25) R = Math.max(0.7, hw - 0.25 - Math.abs(px));
-      pool = { x: px, z: pz, r: R, depth: 0.32, level: 0 };
+      pool = { x: px, z: pz, r: R, depth: 0.32, level: 0, rim: 0 };
+      if (landmark === 'waterfall') {
+        // Its pool is larger and lies against the wall: clear of the side passages, and its stones (rim: their width) clear of the monsters.
+        pz = -(0.34 + 0.2 * pick) * D;
+        const w = halfWidth(pz, 0.3);
+        R = clamp((w - 1.5) / 1.55, 0.9, 1.25);
+        pool = { x: side * (w - 0.55 * R), z: pz, r: R, depth: 0.5, level: 0, rim: 0.35 };
+      }
     }
 
     // --- Distance function -------------------------------------------------

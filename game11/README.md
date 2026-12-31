@@ -29,6 +29,7 @@ It works in a battle too; that battle then starts over.
 `quality=low|medium|high` in the URL overrides the setting.
 
 - `node labs/tests/game-ui-test.js <folder>` uses the title screen, levels, saving and settings in Edge by touch.
+- `node labs/tests/title-cards-test.js <folder> [wide | small | tablet] [calm]` checks and pictures the four cards on the title screen.
 - `node labs/tests/title-test.js <folder>` plays every scene of the monsters on the title screen with every monster.
   With a scene, monsters and seconds it only takes pictures: `duel spider,hound 1,3,5`.
 - `node labs/tests/pixel-test.js [caves] [views] [soft]` draws many caves on the real graphics card and looks for
@@ -57,7 +58,7 @@ file and load it back. The graphics quality and other settings are not taken fro
 To replace a sound, put another file under the same name. Volumes are in `js/audio/sfx.js`.
 
 - `node labs/tests/sound-test.js` checks that every sound has a file, a use in the code and a line in the document.
-- `node labs/tests/make-sfx.js` makes the sounds that no other game has: an opening door, cards that shine and the wind that takes them (Windows only).
+- `node labs/tests/make-sfx.js` makes the sounds that no other game has: an opening door, cards that shine, the wind that takes them and shields that clash (Windows only).
 - `node labs/tests/door-test.js <folder> [level] [ahead|right|left] [wide] [gpu]` opens a door step by step and takes pictures.
 - `node labs/tests/fx-test.js <folder> [bomb|charge|smoke|run] [ahead|right|left] [biome] [wide] [low] [calm] [soft]` sets off a bomb, a small charge or a smoke bomb (`smoke` goes back, `run` breaks through) step by step, checks that nothing is left of it and takes pictures.
 - `node labs/tests/chest-test.js <folder> [level]` checks the treasure chest and pictures all its color sets, closed and open.
@@ -171,6 +172,7 @@ quality=high start=1`. For screenshots: `auto=1` (cards are chosen), `auto=2`
 Tests:
 - `node labs/tests/battle-test.js` checks every card, every piece of gear, the
   round flow and 400 random battles; add `sim` for battle length and win rates.
+- `node labs/tests/clash-test.js <folder> [wide] [calm]` checks and pictures the shield clash: stronger, weaker, equal, and a kill.
 - `node labs/tests/battle-ui-test.js <folder>` plays a battle in Edge by touch.
 - `node labs/tests/balance-sim.js [N] [levels] [grow|starter|both]` plays N whole labyrinths per level
   without graphics and prints win rates and battle length; `battles [N]` does single battles.
@@ -218,8 +220,10 @@ left within reach. Slipping past monsters with a smoke bomb never takes the last
 - `js/ui/prizeView.js`, `deckView.js`, `css/cards.css` — the treasure screen and the deck editor
 - `js/ui/titleView.js`, `stoneText.js`, `css/title.css` — the title screen and its carved letters
 - `js/ui/titleGuests.js` — the monsters that visit the title screen
+- `js/ui/titleCards.js` — the four cards, one of every rarity, that the wind takes there
 - `js/ui/blood.js` — the red particles that carry health to a bar or break out of it
 - `js/ui/cardWind.js` — the used cards shine and a wind carries them to the center of the screen
+- `js/ui/shieldClash.js` — two shields ram each other when nobody attacked
 - `js/render/chest.js` — the treasure chest: one model, eight color sets
 - `js/render/crossroads.js` — the treasure cave with the falling wall and a glimpse of a real cave in each way
 - `js/ui/forkView.js` — the choice of the next way: labels, taps and keys
@@ -231,6 +235,7 @@ left within reach. Slipping past monsters with a smoke bomb never takes the last
 - `js/render/surfaceNets.js` — field to mesh (no three.js)
 - `js/render` — materials, decoration, atmosphere, game states, bloom, renderer, flight
 - `js/render/flora.js` — mushrooms, roots and spores for the Mushroom Grottoes
+- `js/render/props.js` — crystals, stones, stalagmites, pools, and the landmarks: giant crystal, ruins, and the waterfall with its pool of round stones (`poolStones`, used by the lava fall and the frozen fall too)
 - `js/render/ember.js` — lava pool, lava streams, lava veins on the walls, hot glowing stones and sparks for the Ember Depths
 - `js/render/frozen.js` — icicles, snow dust, frozen pool and frozen waterfall for the Frozen Hollows
 - `js/render/screenGlass.js` — the "glass" of the screen: light splashes, camera shake and cracks when an attack hits it

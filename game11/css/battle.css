@@ -71,6 +71,7 @@
 .row3.gone { visibility: hidden; } #bt .row3.gone .tap { pointer-events: none; }
 .cw { position: absolute; top: 0; pointer-events: none; } .cw[hidden], .cw-fly[hidden] { display: none; }
 #bt .cw-fly { position: absolute; left: 0; right: 0; top: 0; } #bt .cw-fly, #bt .cw-fly .tap { pointer-events: none; }
+.sc { z-index: 2; } .line .clash { color: #ffe08a; background: rgba(70, 48, 8, 0.85); padding: 2px 10px; border-radius: 12px; }
 .cw-fly .slot { position: absolute; will-change: transform, opacity; }
 .cw-halo { position: absolute; inset: -2px; border-radius: 12px; opacity: 0; box-shadow: 0 0 0 2px #fff4d0, 0 0 14px 4px rgba(255, 226, 150, 0.95), 0 0 38px 12px rgba(255, 190, 80, 0.6); }
 .bt-foe .cw-halo { box-shadow: 0 0 0 2px #ffe4d4, 0 0 14px 4px rgba(255, 170, 130, 0.95), 0 0 38px 12px rgba(255, 90, 70, 0.6); }
@@ -135,7 +136,7 @@
 @keyframes flash { from { opacity: 1; } to { opacity: 0; } }
 
 .bt-banner { position: absolute; left: 0; right: 0; top: 37%; text-align: center; font-size: 32px; font-weight: 800; padding: 16px 0; background: linear-gradient(90deg, transparent, rgba(5, 8, 24, 0.88) 25%, rgba(5, 8, 24, 0.88) 75%, transparent); animation: banner 260ms ease-out; }
-.bt-banner[hidden] { display: none; } @keyframes banner { from { opacity: 0; transform: scaleY(0.3); } }
+.bt-banner.high { top: 60px; padding: 8px 0; color: #ffe08a; z-index: 3; } .bt-banner[hidden] { display: none; } @keyframes banner { from { opacity: 0; transform: scaleY(0.3); } }
 .coin { display: inline-block; width: 46px; height: 46px; border-radius: 50%; margin-right: 12px; vertical-align: middle; background: radial-gradient(circle at 35% 30%, #fff0b8, #d99a2b 60%, #8a5510); animation: coin 700ms ease-out; line-height: 46px; color: #5a3500; font-size: 24px; }
 @keyframes coin { from { transform: rotateY(1440deg) translateY(-60px); } }
 

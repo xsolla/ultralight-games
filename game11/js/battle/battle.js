@@ -110,6 +110,8 @@
     // target: index of the enemy the player chose. Returns events:
     //   { t: 'block', side, amount, total }          { t: 'pierce', side, amount, total }
     //   { t: 'hit', side, unit, amount, armor, absorbed, damage, hp, block, dead, src, card }
+    //   { t: 'clash', player, enemy, winner, left }  both only defended: the Block of each, who has some left, how much
+    //        (winner null: both are gone); the hit that follows has src 'clash'
     //   { t: 'strike', side }  { t: 'end', winner }  side = who acts (for block: who gains it)
     resolve(target) {
       const ev = [], S = this.s, r = { player: this.strike('player'), enemy: this.strike('enemy') };
@@ -118,8 +120,9 @@
         s.absorbed = 0; s.keep = r[name].keep;
         if (r[name].block) { s.block += r[name].block; ev.push({ t: 'block', side: name, amount: r[name].block, total: s.block }); }
       }
+      const clash = this.mayClash();
       for (const name of [S.first, this.second]) {
-        this.strikeOf(name, r[name], target, ev);
+        this.strikeOf(name, r[name], target, ev);   // in a clash it can only break Block
         if (this.finished(ev)) break;
         const foe = OTHER[name], a = this.side(foe).absorbed;
         if (r[foe].reflect && a > 0) {
@@ -127,8 +130,34 @@
           if (this.finished(ev)) break;
         }
       }
+      if (clash) this.clash(target, ev);
       this.save();
       return ev;
+    }
+
+    // --- Shield clash (GDD 5.8): neither side played anything that deals damage ---
+
+    // Nothing but a shield in this strike so far. Mirror Shield counts: it only answers an attack.
+    onlyShield(name) {
+      const c = this.cards(name).map(id => RDC.CARDS[id]);
+      return c.length > 0 && c[0].type === 'defense' && !c[0].side && c.slice(1).every(m => !m.fx.some(f => f.k === 'dmg'));
+    }
+    mayClash() { return this.onlyShield('player') && this.onlyShield('enemy') && this.cards('player').length === 3 && this.cards('enemy').length === 3; }
+    // What a clash would bring with all dice in place, for the screen: { winner, left } or null.
+    clashOf(p, f) {
+      if (!this.mayClash()) return null;
+      const a = Math.max(0, this.s.player.block + p.block - f.pierce), b = Math.max(0, this.s.foe.block + f.block - p.pierce);
+      return { winner: a > b ? 'player' : b > a ? 'enemy' : null, left: Math.abs(a - b) };
+    }
+    // Each shield takes the power of the other one; what is left of the stronger one hits the other side and is used up.
+    clash(target, ev) {
+      const p = this.s.player, f = this.s.foe, a = p.block, b = f.block, left = Math.abs(a - b), winner = a > b ? 'player' : b > a ? 'enemy' : null;
+      if (!a && !b) return;
+      p.block = f.block = 0;
+      ev.push({ t: 'clash', player: a, enemy: b, winner, left });
+      if (!winner) return;
+      this.deal(winner, winner === 'enemy' ? 0 : this.living().includes(target) ? target : this.weakest(), left, ev, 'clash');
+      this.finished(ev);
     }
 
     randomUnit(by) { return by === 'enemy' ? 0 : this.rng.pick(this.living()); }

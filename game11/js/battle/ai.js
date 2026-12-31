@@ -63,8 +63,12 @@
     return { hp: b.living().map(i => b.s.foe.units[i].hp), block: b.s.foe.block, armor: 0 };
   }
 
-  // What this side knows about the strike coming at it: expected damage and Block.
-  function threat(b, side) {
+  // How sure it is that the other side only defends, by the number of its cards on the table.
+  const SURE = [0, 0.45, 0.75, 1];
+
+  // What this side knows about the strike coming at it: expected damage and Block, and the chance of a shield clash.
+  function threat(b, side) { const o = OTHER[side]; return Object.assign(guess(b, side), { clash: b.onlyShield(o) ? SURE[b.cards(o).length] : 0 }); }
+  function guess(b, side) {
     const o = OTHER[side], s = b.side(o), cards = b.cards(o), gear = o === 'player' ? s.gear : null, me = foeOf(b, o);
     me.block = 0;
     if (s.order) { const r = b.strike(o); return { damage: damage(r, me).done, block: r.block, known: true }; }
@@ -86,6 +90,12 @@
   function score(b, side, r, foe, th) {
     const d = damage(r, foe), hp = side === 'player' ? b.s.player.hp : b.living().reduce((n, i) => n + b.s.foe.units[i].hp, 0);
     let v = d.done + d.kills * 3;
+    // Both only defend: the shields clash, and the difference hurts one side.
+    if (th.clash && r.type === 'defense' && !r.sides.length) {
+      const more = b.side(side).block + r.block - Math.max(0, foe.block - r.pierce), most = Math.max(...foe.hp);
+      const gain = more > 0 ? Math.min(more, most) + (more >= most ? (foe.hp.length === 1 ? (side === 'enemy' ? 60 : 25) : 3) : 0) : more * (-more >= hp ? 2.5 : 0.9);
+      v += gain * th.clash;
+    }
     if (d.over) v += side === 'enemy' ? 60 : 25;
     // My strike comes first and ends the fight: Block is worth nothing.
     if (d.over && b.s.first === side) return v;

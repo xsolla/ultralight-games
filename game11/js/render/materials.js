@@ -268,23 +268,39 @@
   }
 
   // Still water: dark, glossy, with small moving ripples. envMap is set later.
-  function water(tintHex) {
+  // fall: { x, z, color, glow } where a waterfall lands in it: rings and foam spread from there.
+  function water(tintHex, fall) {
     const m = new THREE.MeshPhysicalMaterial({
       color: tintHex, roughness: 0.05, metalness: 0.0, transparent: true, opacity: 0.86,
       envMapIntensity: 1.3, clearcoat: 0.6, clearcoatRoughness: 0.08,
     });
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = shared.uTime;
+      if (fall) { shader.uniforms.uFall = { value: new THREE.Vector2(fall.x, fall.z) }; shader.uniforms.uFoam = { value: new THREE.Color(fall.color).lerp(new THREE.Color(0xffffff), 0.35) }; shader.uniforms.uDeep = { value: new THREE.Color(fall.glow) }; }
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vRdcPos;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WORLD_POS_VERTEX);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n#define RDC_OCT 2\nvarying vec3 vRdcPos;\nuniform float uTime;\n' + NOISE_GLSL)
+        .replace('#include <common>', '#include <common>\n#define RDC_OCT 2\nvarying vec3 vRdcPos;\nuniform float uTime;\n' + (fall ? 'uniform vec2 uFall;\nuniform vec3 uFoam;\nuniform vec3 uDeep;\n' : '') + NOISE_GLSL)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' +
           'float rdcH = rdcFbm(vec3(vRdcPos.xz * 2.6, uTime * 0.35)) * 0.035 + rdcNoise(vec3(vRdcPos.xz * 9.0, uTime * 0.8)) * 0.006;\n' +
+          (fall ? 'float rdcD = length(vRdcPos.xz - uFall) + 0.05 * rdcNoise(vec3(vRdcPos.xz * 5.0, uTime * 0.6));\n' +
+            'float rdcW = sin(rdcD * 26.0 - uTime * 7.0), rdcFade = exp(-rdcD * 1.7);\n' +
+            'rdcH += rdcW * 0.008 * rdcFade;\n' : '') +
           'normal = rdcPerturb(-vViewPosition, normal, vec2(dFdx(rdcH), dFdy(rdcH)), faceDirection);');
     };
-    m.customProgramCacheKey = () => 'rdc-water';
+    if (fall) {
+      const plain = m.onBeforeCompile;
+      m.onBeforeCompile = (shader) => {
+        plain(shader);
+        // Lit from within, so the water shows even in the dark; bright crests near the fall and a patch of foam under it.
+        shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
+          'float rdcF = rdcNoise(vec3(vRdcPos.xz * 11.0, uTime * 1.3));\n' +
+          'float rdcL = 1.0 - abs(rdcNoise(vec3(vRdcPos.xz * 3.2 + rdcF * 0.12, uTime * 0.45)) * 2.0 - 1.0);\n' +
+          'totalEmissiveRadiance += uDeep * (0.10 + 0.32 * pow(rdcL, 5.0)) + uFoam * (smoothstep(0.55, 1.0, rdcW) * rdcFade * 0.5 + (1.0 - smoothstep(0.12, 0.42, rdcD + 0.25 * rdcF)) * 0.8);');
+      };
+    }
+    m.customProgramCacheKey = () => fall ? 'rdc-water-fall' : 'rdc-water';
     return m;
   }
 

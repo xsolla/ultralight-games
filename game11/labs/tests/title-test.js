@@ -51,7 +51,7 @@ const check = (what, ok, info) => { done++; if (!ok) bad++; console.log(ok ? 'ok
     const load = async (lv) => {
       await send('Page.navigate', { url: pageUrl('../index.html', 'quality=low') }); await nap(700); await until('g && T.on');
       if (lv) await js(`g.save.d.done = ${lv - 1}; g.save.d.played = true; T.show();`);
-      await js('T.guests.hold = true; window.__u = T.update; T.update = () => {};');
+      await js('T.guests.hold = true; T.teaseIn = 1e9; window.__u = T.update; T.update = () => {};');
     };
     await load(+level || 1);
 

@@ -23,7 +23,7 @@
     card_place: { vol: 0.35, pitch: 0.06 }, card_trigger: { vol: 0.18, pitch: 0.08 }, card_shine: { vol: 0.35, pitch: 0.04 }, card_wind: { vol: 0.4, pitch: 0.05 }, deck_return: { vol: 0.7 }, deck_swap: { vol: 1 },
     dice_roll: { vol: 0.3, pitch: 0.08, gap: 0.2 }, dice_place: { vol: 0.6, pitch: 0.06 }, dice_reroll: { vol: 1 }, coin_toss: { vol: 0.25 },
     battle_start: { vol: 0.25 }, monster_attack: { vol: 0.22, pitch: 0.1 }, hit_light: { vol: 0.7, pitch: 0.1 }, hit_heavy: { vol: 0.4, pitch: 0.06 },
-    block_gain: { vol: 1 }, block_hit: { vol: 0.6, pitch: 0.08 }, shield_break: { vol: 1, gap: 0.1 }, player_hurt: { vol: 0.4, pitch: 0.06 }, glass_crack: { vol: 0.4, gap: 0.3 }, monster_death: { vol: 0.3, pitch: 0.08 },
+    block_gain: { vol: 1 }, block_hit: { vol: 0.6, pitch: 0.08 }, shield_break: { vol: 1, gap: 0.1 }, shield_clash: { vol: 0.7, pitch: 0.05 }, player_hurt: { vol: 0.4, pitch: 0.06 }, glass_crack: { vol: 0.4, gap: 0.3 }, monster_death: { vol: 0.3, pitch: 0.08 },
     sting_victory: { vol: 0.5 }, sting_treasure: { vol: 0.45 }, sting_defeat: { vol: 0.4 },
     chest_open: { vol: 0.7 }, card_reveal: { vol: 1, pitch: 0.06, gap: 0.1 }, card_legendary: { vol: 1 }, card_take: { vol: 1 }, stardust: { vol: 1 },
     ui_tap: { vol: 0.4, gap: 0.05 }, ui_error: { vol: 0.2, gap: 0.2 }, map_open: { vol: 1 }, hint_show: { vol: 0.8 },

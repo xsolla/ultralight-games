@@ -285,7 +285,8 @@ The Base sets the purpose of the strike, attack or defense. The Modifiers change
 4. **Second side** does the same, already knowing the first side's result.
 5. **Block phase.** Both sides gain all Block from their cards. Defense always works before attacks, whoever goes first.
 6. **Damage phase.** The first side deals its damage, then the second side.
-7. **End of round.** Unused Block disappears.
+7. **Shield clash.** If neither side played a card that deals damage, the shields clash instead (5.8).
+8. **End of round.** Unused Block disappears.
 
 The battle ends at once when the player reaches 0 health or the last enemy falls. If at least one enemy survives the player's strike, the enemy strike still works in full.
 
@@ -341,6 +342,14 @@ Rules for reading cards:
 - Armor reduces each incoming hit before Block, to a minimum of 1.
 - There is no healing in battle.
 
+**Shield clash.** When both Bases are defenses and none of the six cards deals damage, nobody would be hurt this round. So the shields ram each other:
+
+1. Each shield takes damage equal to the power of the other one. Power is all the Block that side has at that moment, Block kept by Sanctuary and Block lost to Piercing Shard included.
+2. The weaker shield breaks. What is left of the stronger one hits the other side as one hit and is used up, so Sanctuary keeps nothing. Armor reduces this hit as usual. Equal shields both break, and nobody is hurt.
+3. Against a group the player chooses who is hit, as with a card that says "chosen".
+
+Example: 12 Block against 8. The enemy shield breaks, 4 is left of the player's shield, and an enemy takes 4 damage. Mirror Shield does not stop a clash, because it only answers an attack. Spiked Guard does: it deals damage. On autopilot with the first deck about one round in seven is a clash; rounds in which nobody is hurt fell from about a third to a fifth.
+
 ### 5.9 Example round
 
 The player faces three slimes and plays **Stone Throw** (deal D6 + 2 to a random enemy), **Echo** (trigger the Base D6 / 2 times) and **Shrapnel** (deal D6 / 3 to every enemy not hit by this strike).
@@ -358,6 +367,7 @@ With the 3 on Stone Throw and the 5 on Echo, the same roll would give only two h
 The enemy uses the same information as the player.
 
 - **Choosing cards:** it scores available combinations by average damage plus useful Block, with a small random factor. It values damage more when the player can be finished off, and Block more when the player has already shown an attack Base.
+- **Shield clash:** once the player has shown a defense and no damage, it also counts what a clash would bring or cost.
 - **Rerolling:** it rerolls if the best placement of the current dice is worse than the average result for its cards.
 - **Placing dice:** it checks all 6 possible placements and takes the best.
 
@@ -667,7 +677,7 @@ Each cave is built from its own seed, so it always looks the same when revisited
 - **Floor:** scattered stones, gravel, stalagmites, and sometimes a shallow pool with reflections.
 - **Ceiling:** stalactites and hanging roots or icicles, depending on the biome.
 - **Air:** mist, floating dust and slow light rays.
-- **Variation:** size, height, crystal density, main color and one possible landmark, such as a giant crystal, a small waterfall or ancient ruins.
+- **Variation:** size, height, crystal density, main color and one possible landmark, such as a giant crystal, a small waterfall or ancient ruins. A waterfall always lands in a pool with a shore of rounded stones; rings, foam and drops spread from the spot where it lands. In the Ember Depths it is a lava fall into a lava pool, in the Frozen Hollows a frozen fall on a sheet of ice.
 
 ### 10.3 Biomes
 
@@ -705,7 +715,7 @@ Monsters are built from simple shapes with strong silhouettes, glowing details a
 
 | Screen | Contents |
 |---|---|
-| Title screen | A live cave in the biome of the next labyrinth, two dice to roll for fun, monsters that come by at random, one main button that names the biome and the level, My Deck (after the first visit), Settings. The monsters come alone or in pairs, stroll, show off, kick the dice, dance, chase each other or quarrel. A tap pokes a monster; the third tap defeats it. Any monster can come, those of the biome more often |
+| Title screen | A live cave in the biome of the next labyrinth, two dice to roll for fun, monsters that come by at random, one main button that names the biome and the level, My Deck (after the first visit), Settings. The monsters come alone or in pairs, stroll, show off, kick the dice, dance, chase each other or quarrel. A tap pokes a monster; the third tap defeats it. Any monster can come, those of the biome more often. Between the monsters, every 30 to 55 seconds, four random cards float in below the buttons' layer, one of every rarity with its name on it; after about 5 seconds the wind of the battle takes them. A new player sees them first |
 | Level choice | A dialog with a scrolling list: the next level is chosen, any lower one can be picked, Go! starts it |
 | Deck | 4 Base slots, 8 Modifier slots, collection with filters |
 | Exploration | See 11.3 |
@@ -755,9 +765,11 @@ How the cards of a strike are used, for the player and the enemy alike, right be
 
 A side with Block uses its cards in the Block phase, because that is when they first act. A side that falls before its cards act never uses them. With reduced motion the cards shine and fade where they lie, 1.1 s.
 
+**Shield clash** (`js/ui/shieldClash.js`), once the cards are gone, 2.8 s: the player's blue steel shield and the enemy's red one appear on their own sides with their power on them, draw back and ram each other with a flash, sparks and a ring of light. Both numbers run down, both shields crack, the weaker one bursts into pieces. The stronger one stands for a moment with what is left, then spins into a monster or into the player and bursts there. While the dice are being placed, a line under the player's cards already shows the damage the clash will deal, and the heart shows the damage it will cost. With reduced motion the shields stand side by side, the numbers change and what is broken fades.
+
 ### 11.5 Teaching the player
 
-Level 1 introduces rules through short hints, each shown once: movement, map, first battle, dice placement, block, gear, key and door. There is no separate tutorial. Hints can be switched off in the settings. A hint appears about a second after the rest of the interface, with a short jump and glow, so that the player notices it. The map hint stands beside the small map and points at it.
+Level 1 introduces rules through short hints, each shown once: movement, map, first battle, dice placement, block, shield clash, gear, key and door. There is no separate tutorial. Hints can be switched off in the settings. A hint appears about a second after the rest of the interface, with a short jump and glow, so that the player notices it. The map hint stands beside the small map and points at it.
 
 ---
 
@@ -818,8 +830,8 @@ Each sound is one file in `assets/sfx`. To replace a sound, put another file the
 | `door_open.mp3` | The stone leaves grind open and stop with a thud; 1.6 s from the start to the thud. Also when the wall behind the chest starts to fall | Made by labs/tests/make-sfx.js |
 | **Cards** | | |
 | `card_place.mp3` | A card is played; quieter for the enemy | game4 order_change |
-| `card_shine.mp3` | The three cards of a strike light up; quieter for the enemy | Made by labs/tests/make-sfx.js |
-| `card_wind.mp3` | The wind carries them to the center of the screen; it swallows them 1.45 s after the start | Made by labs/tests/make-sfx.js |
+| `card_shine.mp3` | The three cards of a strike light up; quieter for the enemy and on the title screen | Made by labs/tests/make-sfx.js |
+| `card_wind.mp3` | The wind carries them to the center of the screen; it swallows them 1.45 s after the start. Quieter on the title screen | Made by labs/tests/make-sfx.js |
 | `card_trigger.mp3` | The strike flies at a monster | game6 weapon_plasma |
 | `deck_return.mp3` | The played cards come back to the deck | game3 token_clone |
 | `deck_swap.mp3` | Two cards are swapped in My Deck | game8 tiles_echange_places_v2 |
@@ -836,6 +848,7 @@ Each sound is one file in `assets/sfx`. To replace a sound, put another file the
 | `block_gain.mp3` | Block is gained; quieter for the enemy | game6 bonus_taken_var3 |
 | `block_hit.mp3` | An attack hits Block and some is left; also when monsters quarrel on the title screen | game6 collision_var3 |
 | `shield_break.mp3` | An attack uses up the last Block | game8 tiles_expode_v1 |
+| `shield_clash.mp3` | Two shields ram each other | Made by labs/tests/make-sfx.js |
 | `player_hurt.mp3` | The player loses health | game6 player_ship_hit |
 | `glass_crack.mp3` | The Deep Spirit cracks the screen | game8 two_cars_crash_v1 |
 | `monster_death.mp3` | A monster dies, also on the title screen | game6 enemy explosion |
@@ -844,7 +857,7 @@ Each sound is one file in `assets/sfx`. To replace a sound, put another file the
 | `sting_defeat.mp3` | Death | game8 you_lost |
 | `chest_open.mp3` | The chest opens | game6 ship_changed |
 | `sting_treasure.mp3` | The gold burst right after it, only when the music is off: otherwise the treasure music starts there | game8 you_won |
-| `card_reveal.mp3` | Each treasure card turns over | game8 tiles_echange_places_v3 |
+| `card_reveal.mp3` | Each treasure card turns over; quietly when a card floats in on the title screen | game8 tiles_echange_places_v3 |
 | `card_legendary.mp3` | Added when that card is legendary | game8 reveal_two_tiles_v2 |
 | `card_take.mp3` | The chosen card joins the collection | game6 bonus_taken_var2 |
 | `stardust.mp3` | The chosen card turns into Stardust; the chest vanishes before the three ways open | game3 click_on_crystal |

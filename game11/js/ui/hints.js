@@ -82,6 +82,7 @@
       // After the first dice: in round 2, or in the next battle if the first one ended at once.
       else if (first && (b.s.round > 1 || !this.fresh('dice')) && this.fresh('block')) id = 'block';
       else if (v.placing && this.fresh('dice')) id = 'dice';
+      else if (v.placing && b.mayClash() && this.fresh('clash')) id = 'clash';
       this.set(v.tip, id);
     }
   }

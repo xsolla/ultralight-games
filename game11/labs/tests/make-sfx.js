@@ -96,6 +96,18 @@ function wind() {
   return echo(y, 0.5);
 }
 
+// Two heavy shields meet: a blow, two plates that ring against each other, and splinters.
+function clash() {
+  const y = track(1.7);
+  add(y, thud(58, 0.6), 0, 1);
+  add(y, strike([[212, 0.9, 7], [327, 0.8, 8], [563, 0.7, 9], [871, 0.6, 10], [1289, 0.45, 12], [1934, 0.35, 15], [2817, 0.25, 19], [4110, 0.15, 26]], 1.4, 1600), 0, 0.42);
+  add(y, strike([[233, 0.8, 8], [351, 0.7, 9], [611, 0.6, 10], [934, 0.5, 12], [1402, 0.4, 14], [2210, 0.3, 18], [3350, 0.2, 24]], 1.3, 2400), 0.018, 0.36);
+  add(y, band(hiss(0.35), 2600, 0.7).map((v, i) => v * Math.exp(-i / RATE * 16)), 0, 1.3);
+  add(y, thud(90, 0.3), 0.2, 0.55);
+  for (let i = 0; i < 16; i++) add(y, strike([[1500 + rnd() * 3200, 0.5, 45], [2600 + rnd() * 3000, 0.3, 60]], 0.16, 4200), 0.2 + Math.pow(rnd(), 1.5) * 0.75, 0.06 + rnd() * 0.12);
+  return echo(y, 0.8);
+}
+
 function wav(y) {
   let top = 0;
   for (const v of y) top = Math.max(top, Math.abs(v));
@@ -124,7 +136,7 @@ if (-not $ready.CanTranscode) { throw $ready.FailureReason }
 $act.MakeGenericMethod([double]).Invoke($null, @($ready.TranscodeAsync())).Wait()
 `;
 
-for (const [name, make] of [['door_unlock', unlock], ['door_open', open], ['card_shine', shine], ['card_wind', wind]]) {
+for (const [name, make] of [['door_unlock', unlock], ['door_open', open], ['card_shine', shine], ['card_wind', wind], ['shield_clash', clash]]) {
   const to = path.join(out, name + '.mp3');
   if (fs.existsSync(to) && process.argv[2] !== 'again') { console.log(name + ' is already there'); continue; }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rdc-mk-')), from = path.join(dir, name + '.wav'), made = path.join(dir, name + '.mp3');

@@ -28,6 +28,9 @@
     bat: [0.3, 1.24, 1.35], hound: [-0.42, 0.86, 0.95], wisp: [0, 0.97, 0.55], crab: [-0.25, 0.41, 1.35], spirit: [-0.35, 1.65, 1.1],
     lizard: [-0.35, 0.85, 1.3], witch: [-0.3, 1.1, 0.95], cobra: [-0.4, 1.0, 0.95], gremlin: [-0.3, 0.75, 0.7] };
 
+  // Two shields that touch.
+  const CLASH = '<svg class="ic" viewBox="0 0 32 24" style="width:1.65em" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 6l6 2.200v4.500c0 3.500-3 5.800-6 6.800-3-1-6-3.300-6-6.800V8.200z"/><path d="M24 6l6 2.200v4.500c0 3.500-3 5.800-6 6.800-3-1-6-3.300-6-6.800V8.200z"/><path d="M16 1v3M12.500 2.500l1.200 2M19.500 2.500l-1.200 2"/></svg>';
+
   class BattleView {
     constructor(o) {
       this.o = o; this.frame = o.frame; this.cr = o.cr; this.auto = 0; this.autoPlace = false;
@@ -50,6 +53,7 @@
       this.tip.addEventListener('click', () => { this.o.hints.skip(); this.draw(); });
       this.go.addEventListener('click', () => { if (this.onGo) this.onGo(); });
       this.frame.append(this.over, this.flash, this.ui);
+      this.clash = new RDC.ShieldClash(this.ui);
       this.wind = new RDC.CardWind(this.ui); this.gone = {};   // gone: whose cards of this round are used already
       // A tap on the cave: choose a target, or speed up what is playing.
       this.frame.addEventListener('pointerdown', (e) => {
@@ -102,7 +106,7 @@
     stop() {
       // Whatever was waiting belongs to the old battle and never goes on.
       this.waits = []; this.tweens = []; this.shields = {}; this.pick = this.onGo = null; this.busy = false; this.speed = 1;
-      this.wind.clear(); this.windEnd = null; this.gone = {};
+      this.clash.clear(); this.wind.clear(); this.windEnd = null; this.gone = {};
       this.clearTable(false);
       if (this.own) for (const m of this.monsters) m.dispose();
       this.monsters = [];
@@ -348,6 +352,8 @@
           const list = [e];
           if (e.src !== 'reflect') while (ev[i + 1] && ev[i + 1].t === 'hit' && ev[i + 1].side === 'enemy' && ev[i + 1].src !== 'reflect') list.push(ev[++i]);
           await this.hitMe(list);
+        } else if (e.t === 'clash') {
+          await this.shieldClash(e, e.winner ? ev[++i] : null);   // the hit of the stronger shield belongs to it
         } else if (e.t === 'end') await this.wait(e.winner === 'player' ? 1.7 : 0.8);
       }
       await this.wait(0.5);
@@ -367,6 +373,31 @@
       await this.wait(w.used);
     }
 
+    // Both sides only defended: the shields ram each other, and what is left of one hits the other side.
+    async shieldClash(e, hit) {
+      const c = this.clash, f = this.frame, k = this.k, all = f.clientWidth / k;
+      await this.windEnd;
+      let to = { x: 270, y: f.clientHeight / k * 0.72 };
+      if (e.winner === 'player') { const p = this.screen(this.monsters[hit.unit].tapCenter()); to = { x: p.x / k - (all - 540) / 2, y: p.y / k }; }
+      this.banner.innerHTML = t('battle.clash'); this.banner.style.fontSize = '32px'; this.banner.hidden = false; this.banner.classList.add('high');
+      c.begin({ player: e.player, enemy: e.enemy, k, calm: this.cr.calm, to });
+      const len = c.length, end = this.tween(len, u => c.at(u * len));
+      await this.wait(c.hit);
+      RDC.sfx('shield_clash');
+      if (!this.cr.calm) this.glass.kick(0.9);
+      this.vis.block = e.winner === 'player' ? e.left : 0; this.vis.foeBlock = e.winner === 'enemy' ? e.left : 0; this.drawBars();
+      if (e.winner) {
+        await this.wait(c.land - c.hit);
+        this.banner.hidden = true;
+        this.vis.block = this.vis.foeBlock = 0;
+        if (e.winner === 'player') this.landFoe(hit); else this.impact(hit);
+        if (this.cr.calm) await this.wait(0.4);
+      }
+      await end;
+      this.banner.hidden = true; this.banner.classList.remove('high');
+      await this.wait(0.35);
+    }
+
     async hitFoe(e) {
       const m = this.monsters[e.unit], cam = this.cr.camera;
       if (!this.boltTex) this.boltTex = new THREE.SpriteMaterial({ map: RDC.Mat.glowTexture(), color: '#ffe2a0', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
@@ -378,6 +409,11 @@
       RDC.sfx('card_trigger');
       await this.tween(0.24, (k) => { s.position.lerpVectors(from, to, k * k); s.position.y += 0.25 * Math.sin(Math.PI * k); s.scale.setScalar(0.32 + 0.5 * Math.sin(Math.PI * k)); });
       s.removeFromParent(); this.bolt = null;
+      this.landFoe(e);
+      await this.wait(e.absorbed ? 0.8 : e.dead ? 0.55 : 0.42);
+    }
+    landFoe(e) {
+      const m = this.monsters[e.unit];
       if (e.damage) this.bleed(this.bars[e.unit].querySelector('.bar'), this.vis.hp[e.unit], e.hp, this.b.s.foe.units[e.unit].max);
       this.vis.hp[e.unit] = e.hp; this.vis.foeBlock = e.block;
       m.play(e.dead ? 'death' : e.damage ? 'hit' : 'block');
@@ -388,7 +424,6 @@
       const side = this.screen(m.tapCenter()).x > this.frame.clientWidth * 0.6 ? -3.6 : 3.6;
       if (e.damage) this.number('−' + e.damage, 'hurt' + (e.damage >= 10 ? ' big' : ''), e.unit, e.absorbed ? side : 0);
       this.drawBars();
-      await this.wait(e.absorbed ? 0.8 : e.dead ? 0.55 : 0.42);
     }
 
     async hitMe(list) {
@@ -526,7 +561,7 @@
         this.trayDice.append(cup);
       }
       this.go.disabled = !this.placing || this.place.includes(null);
-      if (this.placing) this.hint(this.one ? t('battle.rerollOne') : this.place.includes(null) ? t('battle.place') : this.picksTarget() ? t('battle.target') : t('battle.confirmHint'));
+      if (this.placing) this.hint(this.one ? t('battle.rerollOne') : this.place.includes(null) ? t('battle.place') : this.picksTarget() ? t('battle.target') : t(b.mayClash() ? 'battle.clashHint' : 'battle.confirmHint'));
 
       this.status.innerHTML = '';
       this.status.append(this.hpEl = el('div', 'hp', '<i></i><b></b>'), this.blockChip = el('span', 'chip block'));
@@ -547,7 +582,7 @@
     }
 
     makeFs() { const box = el('span'), btn = RDC.Chrome.fullscreenButton(box, () => {}); btn.className = 'chip tap round'; return btn; }
-    picksTarget() { const c = this.b.cards('player')[0]; return !!c && RDC.CARDS[c].target === 'chosen' && this.b.living().length > 1; }
+    picksTarget() { const c = this.b.cards('player')[0]; return !!c && (RDC.CARDS[c].target === 'chosen' || this.b.mayClash()) && this.b.living().length > 1; }
 
     dieEl(d) {
       const e = die(this.b.s.player.dice[d], 'player');
@@ -617,7 +652,10 @@
       if (me && this.b.s.foe.order) {
         const f = this.b.strike('enemy'), g = this.b.gear('armor'), a = (g && g.armor) || 0, hits = f.triggers.filter(() => f.type === 'attack').concat(f.sides.filter(s => s.to !== 'others' || f.type !== 'attack').map(s => s.amount));
         const sum = hits.reduce((n, v) => n + Math.max(1, v - a), 0), loss = Math.max(0, sum - Math.max(0, this.b.s.player.block + r.block - f.pierce));
-        out.push('<span class="' + (loss ? 'loss' : 'safe') + '">' + icon('heart') + (loss ? ' −' + loss : ' 0') + '</span>');
+        // Two shields and nothing else: one of them will hit the other side.
+        const c = this.b.clashOf(r, f), mine = c && c.winner === 'player' ? c.left : 0, hurt = c && c.winner === 'enemy' ? Math.max(1, c.left - a) : 0;
+        if (c) out.push('<span class="clash">' + CLASH + ' ' + mine + '</span>');
+        out.push('<span class="' + (hurt || loss ? 'loss' : 'safe') + '">' + icon('heart') + (hurt || loss ? ' −' + (hurt || loss) : ' 0') + '</span>');
       }
       return out.join('');
     }

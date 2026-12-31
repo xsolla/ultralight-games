@@ -235,16 +235,9 @@
 
   // Frozen waterfall: a lumpy column of ice from the wall into the frozen pool.
   function iceFall(ctx) {
-    const { shape, biome } = ctx;
-    const p = shape.pool;
-    if (!p) return;
-    const side = Math.sign(p.x) || 1;
-    const hit = shape.raycast({ x: p.x, y: Math.min(2.9, shape.H * 0.62), z: p.z }, { x: side, y: 0.05, z: 0 }, 6);
-    if (!hit) return;
-    const S = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z).addScaledVector(new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z), 0.05);
-    const landX = p.x + side * Math.min(p.r * 0.55, Math.abs(S.x - p.x) - 0.2);
-    const B = new THREE.Vector3(landX, p.level, p.z);
-    const C = new THREE.Vector3(S.x - side * 0.25, (S.y + B.y) * 0.55, S.z);
+    const { biome } = ctx, path = RDC.Props.fallPath(ctx);
+    if (!path) return;
+    const { S, C, B } = path, side = Math.sign(B.x) || 1;
     const curve = new THREE.QuadraticBezierCurve3(S, C, B);
     const mat = iceMaterial(biome, { opacity: 0.85, tip: 0 });
     const rng = RDC.Rng.derive(ctx.seed, 'icefall');

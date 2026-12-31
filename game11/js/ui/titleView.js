@@ -1,5 +1,6 @@
 /* Rogue Dice Caves — the title screen: a live cave, the name in stone, two dice to play with,
- * one big button that depends on the progress, My Deck and the settings. Monsters come by (titleGuests.js).
+ * one big button that depends on the progress, My Deck and the settings. Monsters come by (titleGuests.js),
+ * and between them four cards that the wind takes (titleCards.js).
  *
  *   const v = new RDC.TitleView({ frame, fade, cr, save, onPlay(level), onSettings(), onLoad() });
  *   v.show()   v.update(dt) before cr.render(dt)   v.layout() after a resize   v.hide() once the game has its own cave
@@ -29,6 +30,7 @@
       this.ui.innerHTML = '<h1 aria-label="Rogue Dice Caves"><canvas class="tt-name"></canvas></h1><div class="tt-low"></div><div class="tt-modal" hidden></div>';
       this.name = this.ui.querySelector('.tt-name'); this.low = this.ui.querySelector('.tt-low'); this.modal = this.ui.querySelector('.tt-modal');
       this.ui.hidden = this.corner.hidden = true;
+      this.tease = new RDC.TitleCards(this.frame);
       this.frame.append(this.ui, this.corner);
       if (o.onSound) RDC.Chrome.soundButton(this.corner.querySelector('.tt-fs'), o.onSound);
       RDC.Chrome.fullscreenButton(this.corner.querySelector('.tt-fs'), o.onResize);
@@ -66,6 +68,7 @@
       this.dice = new RDC.Dice3D(v.group, v.shape.floorAt);
       const face = () => 1 + Math.floor(Math.random() * 6);
       this.guests = new RDC.TitleGuests({ cr: this.cr, view: v, dice: () => this.dice, kick: () => { this.dice.kick('player', [{ slot: 0, value: face() }, { slot: 2, value: face() }]); RDC.sfx('dice_roll', 0.5); } });
+      this.tease.clear(); this.teaseIn = d.played ? 8 + Math.random() * 16 : 1.6;   // a new player sees the cards first
       this.time = 0; this.out = null; this.on = true;
       this.ui.hidden = this.corner.hidden = false; this.ui.classList.remove('gone'); this.corner.classList.remove('gone');
       RDC.stoneText(this.name, [{ text: 'ROGUE DICE', size: 68 }, { text: 'CAVES', size: 112 }], { width: W, glow: v.theme.glow, accent: v.theme.crystal[2] });
@@ -78,12 +81,13 @@
       if (this.cr.view === this.view) this.cr.setView(null);
       this.view.dispose(); this.view = null;
     }
-    hide() { this.drop(); this.on = false; this.out = null; this.ui.hidden = this.corner.hidden = true; }
+    hide() { this.drop(); this.tease.clear(); this.on = false; this.out = null; this.ui.hidden = this.corner.hidden = true; }
 
     layout() {
       const w = this.frame.clientWidth, h = this.frame.clientHeight, k = this.k = Math.min(w / W, h / MIN_H);
       this.ui.style.transform = 'scale(' + k + ') translateX(-50%)';
       this.ui.style.height = h / k + 'px';
+      if (this.tease.on) this.tease.clear();   // their places are for the old size
       this.placeDice();
     }
     // The dice lie just above the buttons; in a wide window, where the floor ends too low for that, beside them.
@@ -112,6 +116,7 @@
       if (!this.on) return;
       this.time += dt;
       this.dice.update(dt); this.eyes.update(this.cr.time);
+      this.cardsCome(dt);
       this.guests.update(dt);
       const s = this.time % 13;
       this.eyes.group.visible = !this.guests.busy && ((s > 4 && s < 8.5) || (s > 8.7 && s < 10.5));
@@ -125,12 +130,24 @@
       this.o.fade.style.opacity = Math.max(0, Math.min(1, (o.t - 0.6) / 0.38));
       if (o.t >= 1) { this.out = null; this.on = false; this.o.onPlay(o.level); }
     }
+    // The cards and the monsters take turns: each would hide the other.
+    cardsCome(dt) {
+      const c = this.tease, g = this.guests;
+      this.teaseIn -= dt;
+      if (!c.on && this.teaseIn <= 0 && !this.out && !g.busy && !g.gen && !this.ui.hidden && this.modal.hidden) {
+        const f = this.frame.getBoundingClientRect(), y = (v) => (v - f.top) / this.k;
+        c.start({ k: this.k, top: y(this.name.getBoundingClientRect().bottom), bottom: y(this.low.getBoundingClientRect().top), calm: this.cr.calm });
+        this.teaseIn = 30 + Math.random() * 25;
+      }
+      c.update(dt);
+      if (c.on) g.pause = Math.max(g.pause, 1);
+    }
     play(level) {
       if (this.out || !this.on) return;
       this.close();
       this.ui.classList.add('gone'); this.corner.classList.add('gone');
       RDC.sfx('cave_whoosh');
-      this.guests.scatter();
+      this.guests.scatter(); this.tease.leave();
       this.cr.idle = false;
       this.out = { t: 0, level, yaw: this.cr.pose.yaw, curve: RDC.Flight.outPath(this.view.shape, 0) };
     }

@@ -183,6 +183,31 @@ eq('Sanctuary keeps unused Block', sanctuary.s.player.block, 4);
 sanctuary.s.player.keep = false; sanctuary.nextRound();
 eq('other Block disappears', sanctuary.s.player.block, 0);
 
+// --- Shield clash: neither side played anything that deals damage ---
+{
+  const S = (base, die, more, dice) => ({ cards: [base].concat(more || ['M10', 'M10']), dice: [die].concat(dice || [4, 4]) });   // the usual Modifiers do nothing
+  const meet = (me, foe, o) => { const r = set(Object.assign({ me: me.cards, dice: me.dice, foe: foe.cards, foeDice: foe.dice, hp: [30] }, o)), c = r.ev.find(e => e.t === 'clash'); return { r, c, out: [c ? c.player + ':' + c.enemy : null, r.hp.join(), r.me] }; };
+  const twelve = S('D09', 4), eight = S('D08', 4);
+  eq('clash: 12 against 8 deals 4', meet(twelve, eight).out, ['12:8', '26', 100]);
+  eq('clash: both shields are used up', (b => [b.s.player.block, b.s.foe.block])(meet(twelve, eight).r.b), [0, 0]);
+  eq('clash: the enemy may win it', meet(eight, twelve).out, ['8:12', '30', 96]);
+  eq('clash: whoever goes first', meet(eight, twelve, { first: 'enemy' }).out, ['8:12', '30', 96]);
+  eq('clash: equal shields hurt nobody', meet(eight, eight).out, ['8:8', '30', 100]);
+  eq('clash: armor helps', meet(eight, twelve, { gear: G(null, 'crystalMail') }).out, ['8:12', '30', 98]);
+  eq('clash: it hits the chosen enemy', meet(twelve, eight, { hp: [9, 9, 9], target: 1 }).out, ['12:8', '9,5,9', 100]);
+  eq('clash: a wrong choice hits the weakest', meet(twelve, eight, { hp: [9, 0, 6], target: 1 }).out, ['12:8', '9,0,2', 100]);
+  eq('clash: it may win the battle', (m => [m.r.b.s.over, m.r.ev[m.r.ev.length - 1].t])(meet(twelve, eight, { hp: [4] })), ['player', 'end']);
+  eq('clash: Block from Modifiers counts', meet(S('D08', 4, ['M20', 'M10']), eight).out, ['13:8', '25', 100]);
+  eq('clash: Piercing Shard breaks Block first', meet(S('D08', 4, ['M28', 'M10']), eight).out, ['9:2', '23', 100]);
+  eq('clash: Sanctuary does not keep what was used', (b => { b.nextRound(); return b.s.player.block; })(meet(S('D10', 4), eight).r.b), 0);
+  eq('no clash with Spiked Guard', meet(S('D06', 4), eight).out, [null, '30', 100]);
+  eq('no clash with a Modifier that deals damage', meet(twelve, S('D08', 4, ['M06', 'M10'])).c, undefined);
+  eq('no clash against an attack', meet(twelve, S('A01', 4)).c, undefined);
+  const now = meet(twelve, eight).r.b;
+  eq('the screen can tell the result before', (() => { const b = set({ me: twelve.cards, dice: twelve.dice, foe: eight.cards, foeDice: eight.dice, hp: [30] }).b; b.s.player.block = b.s.foe.block = 0; return b.clashOf(b.strike('player'), b.strike('enemy')); })(), { winner: 'player', left: 4 });
+  now.nextRound(); eq('nothing to clash in a new round', now.mayClash(), false);
+}
+
 // --- The card set itself ---
 const by = (f) => RDC.CARD_IDS.filter(id => f(RDC.CARDS[id])).length;
 eq('60 cards by rarity', RDC.RARITIES.map(r => by(c => c.rarity === r)), [24, 18, 12, 6]);

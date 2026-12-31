@@ -7,6 +7,14 @@
 #tt button:focus-visible { outline: 3px solid #ffe08a; outline-offset: 3px; }
 #tt .ic { width: 1.25em; height: 1.25em; flex: none; }
 
+/* Cards that float in and are taken by the wind (titleCards.js), below everything one can press. */
+#tc { position: absolute; left: 50%; top: 0; width: 540px; height: 0; transform-origin: 0 0; pointer-events: none; z-index: 6; color: #e9f0ff; font: 14px/1.25 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; -webkit-user-select: none; transition: opacity 260ms; }
+#tc .ic { width: 1.25em; height: 1.25em; vertical-align: -0.25em; flex: none; } #tc[hidden] { display: none; } #tc.gone { opacity: 0; }
+#tc .slot { position: absolute; will-change: transform, opacity; } #tc .slot, #tc .slot .card { height: 182px; }
+#tc .slot .card { box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.14), 0 0 22px var(--g), 0 14px 26px rgba(0, 0, 0, 0.45); }
+#tc .cw-fly { position: absolute; left: 0; right: 0; top: 0; }
+.tc-rare { position: absolute; left: 0; right: 0; bottom: 8px; font-size: 14px; line-height: 18px; color: var(--tl); }
+
 .tt-corner { position: absolute; left: 28px; right: 28px; top: calc(16px + env(safe-area-inset-top)); z-index: 7; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; transition: opacity 260ms; }
 .tt-logo { width: 112px; height: auto; display: block; }
 .tt-fs { display: flex; gap: 16px; pointer-events: auto; } .tt-fs .hud-btn { position: relative; background: rgba(6, 9, 26, 0.55); } .tt-fs .hud-btn::after { content: ""; position: absolute; inset: -8px; }

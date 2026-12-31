@@ -44,7 +44,7 @@
       },
       inPool(x, z, margin) {
         const p = shape.pool;
-        return !!p && Math.hypot(x - p.x, z - p.z) < p.r + (margin || 0);
+        return !!p && Math.hypot(x - p.x, z - p.z) < p.r + p.rim + (margin || 0);
       },
       // Would something thin between two points hide one of the three ways of a treasure cave from the player?
       hidesWay(a, b, r) {
@@ -140,6 +140,24 @@
       p.setXYZ(i, x, y, z);
     }
     g.computeVertexNormals();
+    return g;
+  }
+
+  // A stone rounded by water: a smooth, slightly uneven ball.
+  function roundStoneGeometry(seed, fine) {
+    const N = fine ? 16 : 10, g = new THREE.SphereGeometry(1, N, fine ? 11 : 7), n = new RDC.Noise3(seed), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = 1 + 0.2 * n.noise(x * 0.9, y * 0.9, z * 0.9) + 0.05 * n.noise(x * 2.3, y * 2.3, z * 2.3);
+      p.setXYZ(i, x * d, y * d, z * d);
+    }
+    g.computeVertexNormals();
+    // The first and last columns meet, and each end is one point: give them the same light, so no seam shows.
+    const m = g.attributes.normal, v = new THREE.Vector3(), rows = p.count / (N + 1);
+    for (let r = 0; r < rows; r++) {
+      const a = r * (N + 1), b = a + N, end = r === 0 || r === rows - 1;
+      if (end) v.set(0, r ? -1 : 1, 0); else v.set(m.getX(a) + m.getX(b), m.getY(a) + m.getY(b), m.getZ(a) + m.getZ(b)).normalize();
+      for (let i = a; i <= b; i++) if (end || i === a || i === b) m.setXYZ(i, v.x, v.y, v.z);
+    }
     return g;
   }
 
@@ -394,7 +412,8 @@
     if (!p) return;
     const geom = new THREE.CircleGeometry(p.r * 1.02, 48);
     geom.rotateX(-Math.PI / 2);
-    const mat = RDC.Mat.water(ctx.biome.waterTint);
+    const fall = ctx.shape.landmark === 'waterfall' ? fallPath(ctx) : null;
+    const mat = RDC.Mat.water(ctx.biome.waterTint, fall && { x: fall.B.x, z: fall.B.z, color: ctx.biome.mist, glow: ctx.theme.glow });
     const mesh = new THREE.Mesh(geom, mat);
     mesh.position.set(p.x, p.level, p.z);
     mesh.renderOrder = 1;
@@ -404,21 +423,70 @@
     ctx.water = mesh;
   }
 
+  // Round stones along the shore of a waterfall's pool: a row of large ones shoulder to shoulder, small ones behind and some in the water.
+  function poolStones(ctx) {
+    const { shape, biome, rules } = ctx, p = shape.pool;
+    if (!p) return;
+    const rng = RDC.Rng.derive(ctx.seed, 'poolstones'), cols = rockColors(ctx), groups = [[], [], []];
+    const floor = (a, d) => { const y = shape.floorAt(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d); return y === null ? 9 : y; };
+    // How far from the middle the water meets the floor; 0 where it meets the wall.
+    const shore = (a) => {
+      for (let d = p.r * 0.55; d < p.r * 1.25; d += 0.04) { const y = floor(a, d); if (y > p.level) return y > p.level + 0.3 || floor(a, d + 0.2) > p.level + 0.45 ? 0 : d; }
+      return p.r;
+    };
+    const put = (a, d, s, sink, wet) => {
+      const x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, y = floor(a, d);
+      const shade = rng.next(), v = rng.int(0, 2), sx = s * rng.range(0.95, 1.3), sy = s * rng.range(0.68, 0.92), sz = s * rng.range(0.9, 1.1);
+      const turn = new THREE.Euler(rng.range(-0.2, 0.2), rng.range(-0.35, 0.35) - a + Math.PI / 2, rng.range(-0.2, 0.2));
+      if (y > p.level + 0.24 || rules.nearMouth(x, z, 1.2)) return;
+      groups[v].push({ p: new THREE.Vector3(x, y + sy * sink, z), q: new THREE.Quaternion().setFromEuler(turn), s: new THREE.Vector3(sx, sy, sz),
+        c: cols.base.clone().lerp(cols.light, 0.25 + 0.65 * shade).lerp(cols.sand, 0.15).multiplyScalar(wet ? 0.6 : 1) });
+    };
+    const start = rng.range(0, Math.PI * 2);
+    for (let a = 0, last = 0; a < Math.PI * 2 - 0.12;) {
+      const s = rng.chance(0.3) ? rng.range(0.19, 0.25) : rng.range(0.11, 0.18), at = start + a, d = shore(at);
+      const back = rng.chance(0.75), bs = rng.range(0.05, 0.11), bd = rng.range(1.25, 1.7), ba = rng.range(-0.1, 0.1);
+      const wet = rng.chance(0.4), ws = rng.range(0.05, 0.1), wd = rng.range(0.08, 0.24);
+      if (d) {
+        put(at, d + s * 0.4, s, 0.3);
+        if (back) put(at + ba, d + s * bd + bs, bs, 0.3);
+        if (wet) put(at - ba, d - s * 0.5 - wd, ws, 0.5, true);
+      }
+      a += (s + (last || s)) * 0.98 / Math.max(d || p.r, 0.5);
+      last = s;
+    }
+    const mat = RDC.Mat.rock({ roughness: 0.5, bumpScale: 0.012, bumpFreq: 6, tint: 0.35, heat: biome.propHeat });
+    ctx.disposables.push(mat);
+    groups.forEach((g, i) => instanced(ctx, roundStoneGeometry(RDC.hashSeed(ctx.seed, 'roundstone', i), ctx.quality !== 'low'), mat, g));
+  }
+
   // ---------------------------------------------------------------------------
   // Landmarks
 
-  function waterfall(ctx) {
-    const { shape, biome } = ctx;
-    const p = shape.pool;
-    if (!p) return;
+  // Where the water leaves the wall (S), bends (C) and lands in the pool (B); null when there is no wall beside it.
+  function fallPath(ctx) {
+    const { shape } = ctx, p = shape.pool;
+    if (!p) return null;
     const side = Math.sign(p.x) || 1;
-    const hit = shape.raycast({ x: p.x, y: Math.min(2.9, shape.H * 0.62), z: p.z }, { x: side, y: 0.05, z: 0 }, 6);
-    if (!hit) return;
+    // As high up the wall as it still stands behind the pool.
+    let hit = null;
+    for (let y = Math.min(2.9, shape.H * 0.62); y > 1.4 && !hit; y -= 0.15) {
+      hit = shape.raycast({ x: p.x * 0.6, y, z: p.z }, { x: side, y: 0.05, z: 0 }, 6);
+      if (hit && Math.abs(hit.point.x) < Math.abs(p.x) + 0.3) hit = null;
+    }
+    if (!hit) return null;
     const S = vec(hit.point).addScaledVector(vec(hit.normal), 0.06);
     // Land inside the pool, between its centre and the wall.
     const landX = p.x + side * Math.min(p.r * 0.55, Math.abs(S.x - p.x) - 0.2);
     const B = new THREE.Vector3(landX, p.level, p.z);
     const C = new THREE.Vector3(S.x - side * 0.25, (S.y + B.y) * 0.55, S.z);
+    return { S, C, B };
+  }
+
+  function waterfall(ctx) {
+    const { biome } = ctx, path = fallPath(ctx);
+    if (!path) return;
+    const { S, C, B } = path;
     const curve = new THREE.QuadraticBezierCurve3(S, C, B);
     const segs = 24, pos = [], uv = [], idx = [];
     for (let i = 0; i <= segs; i++) {
@@ -460,7 +528,7 @@
     // Foam where the water lands.
     const foamMat = new THREE.MeshBasicMaterial({ map: RDC.Mat.glowTexture(), color: color, transparent: true,
       opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
-    const foam = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), foamMat);
+    const foam = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), foamMat);
     foam.rotation.x = -Math.PI / 2;
     foam.position.copy(B).add(new THREE.Vector3(0, 0.02, 0));
     foam.renderOrder = 4;
@@ -468,7 +536,47 @@
     ctx.disposables.push(foam.geometry, foamMat);
     ctx.updaters.push((t) => { const k = 1 + 0.12 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1); foam.scale.set(k, k, k); });
     ctx.glowSources.push({ p: B.clone().add(new THREE.Vector3(0, 0.6, 0)), color: color.clone(), intensity: 0.35, radius: 1.6 });
+    splash(ctx, B, color);
     ctx.landmarkPlaced = 'waterfall';
+  }
+
+  // Drops that jump up where the water lands and fall back.
+  function splash(ctx, B, color) {
+    const rng = RDC.Rng.derive(ctx.seed, 'splash'), n = ctx.quality === 'low' ? 24 : 48, pos = [], jump = [];
+    for (let i = 0; i < n; i++) {
+      const a = rng.range(0, Math.PI * 2), d = rng.range(0, 0.14), out = rng.range(0.12, 0.5);
+      pos.push(B.x + Math.cos(a) * d, B.y + 0.02, B.z + Math.sin(a) * d * 1.6);
+      jump.push(Math.cos(a) * out, rng.range(0.9, 1.9), Math.sin(a) * out, rng.next());
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geom.setAttribute('aJump', new THREE.Float32BufferAttribute(jump, 4));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uTime: RDC.Mat.shared.uTime, uMap: { value: RDC.Mat.glowTexture() }, uColor: { value: color }, uScale: { value: 1 } },
+      vertexShader: `
+        attribute vec4 aJump; uniform float uTime; uniform float uScale; varying float vA;
+        void main(){
+          float life = aJump.y / 2.6;                                   // up and back down again
+          float t = fract(uTime / (life + 0.15) + aJump.w) * (life + 0.15);
+          vec4 mv = modelViewMatrix * vec4(position + vec3(aJump.x, aJump.y - 2.6 * t, aJump.z) * t, 1.0);
+          vA = (1.0 - step(life, t)) * (0.35 + 0.5 * fract(aJump.w * 7.0));
+          gl_PointSize = (0.022 + 0.022 * fract(aJump.w * 5.0)) * projectionMatrix[1][1] * 450.0 * uScale / max(0.4, -mv.z);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform sampler2D uMap; uniform vec3 uColor; varying float vA;
+        void main(){
+          gl_FragColor = vec4(uColor, texture2D(uMap, gl_PointCoord).r * vA);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    const drops = new THREE.Points(geom, mat);
+    drops.frustumCulled = false; drops.renderOrder = 5;
+    ctx.group.add(drops);
+    ctx.disposables.push(geom, mat);
+    ctx.updaters.push(() => { if (ctx.dustMaterial) mat.uniforms.uScale.value = ctx.dustMaterial.uniforms.uScale.value; });   // the screen's size
   }
 
   function ruins(ctx) {
@@ -540,7 +648,7 @@
   }
 
   RDC.Props = {
-    makeRules, crystals, giantCrystal, buildCrystalMeshes, stones, spikes, pool, waterfall, ruins,
+    makeRules, crystals, giantCrystal, buildCrystalMeshes, stones, spikes, pool, poolStones, fallPath, waterfall, ruins,
     geometry: { crystalGeometry, stoneGeometry, spikeGeometry },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -56,7 +56,7 @@
     if (biome.lavaStreams) RDC.Ember.lavaStreams(ctx);
     if (biome.wallVeins) RDC.Ember.wallVeins(ctx);
     if (biome.hotStones) RDC.Ember.hotStones(ctx);
-    if (shape.landmark === 'waterfall') { if (biome.ice) RDC.Frozen.iceFall(ctx); else RDC.Props.waterfall(ctx); }
+    if (shape.landmark === 'waterfall') { RDC.Props.poolStones(ctx); if (biome.ice) RDC.Frozen.iceFall(ctx); else RDC.Props.waterfall(ctx); }
     if (shape.landmark === 'ruins') RDC.Props.ruins(ctx);
     RDC.Atmosphere.tunnelGlows(ctx);
     RDC.Atmosphere.mist(ctx);

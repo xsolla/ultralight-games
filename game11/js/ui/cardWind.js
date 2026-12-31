@@ -3,6 +3,7 @@
  *
  *   const w = new RDC.CardWind(ui);       ui: the 540 units wide column of the battle screen
  *   w.begin({ slots, side, k, calm })     takes the card boxes out of their row   side 'player' | 'enemy' (turns the other way)
+ *                                         cy: another height for the center of the wind (titleCards.js)
  *   w.at(sec)                             shows the moment sec after the start: everything depends on this time only,
  *                                         so the battle clock can run it at any speed
  *   w.used                                when the last card is gone and its effects may begin
@@ -42,7 +43,7 @@
       const f = this.ui.getBoundingClientRect(), k = this.k = o.k, all = this.ui.parentNode, W = all.clientWidth / k, H = all.clientHeight / k;
       this.calm = o.calm; this.dir = o.side === 'player' ? 1 : -1; this.tint = TINT[o.side];
       this.glow = this.glows[o.side] || (this.glows[o.side] = glow(this.tint[0]));
-      this.w = W; this.h = H; this.cx = 270; this.cy = H / 2;
+      this.w = W; this.h = H; this.cx = 270; this.cy = o.cy || H / 2;
       // The boxes keep their look: the layer has the class of the row they came from.
       this.fly.className = 'cw-fly ' + (o.side === 'player' ? 'bt-me' : 'bt-foe'); this.fly.hidden = false;
       const at = o.slots.map(e => e.getBoundingClientRect());
